@@ -1,6 +1,10 @@
 diff --git a/tools/ios/make_shell.sh b/tools/ios/make_shell.sh
 --- a/tools/ios/make_shell.sh
 +++ b/tools/ios/make_shell.sh
-@@ -39,1 +39,1 @@
+@@ -36,5 +36,5 @@
+ strip -S -x "$APP/gtav" "$APP/librexruntime.dylib" "$APP/librexgpu-xenos.dylib"
+ # No code signature (a sideloading tool signs everything) and no build paths.
+ for f in "$APP/gtav" "$APP"/*.dylib; do codesign --remove-signature "$f" 2>/dev/null || true; done
 -if strings "$APP/gtav" "$APP"/lib*.dylib | grep -q "$R"; then echo "build path in a binary: $R"; exit 1; fi
 +if strings "$APP/gtav" "$APP"/lib*.dylib | grep "$R" >/dev/null; then echo "build path in a binary: $R"; exit 1; fi
+ otool -L "$APP/gtav" | grep -q "gtav_game.dylib" || { echo "gtav is not the shell build (no gtav_game.dylib)"; exit 1; }
