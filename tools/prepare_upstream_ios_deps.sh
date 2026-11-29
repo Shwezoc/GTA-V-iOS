@@ -76,6 +76,9 @@ apply_once "$XENOS" "$PATCHES/xenosrecomp-gtav.patch"
 # Keep the separate game-library build aligned with the selected A13/A14/A15 CPU target.
 apply_once "$UPSTREAM" "$ROOT/patches/ios-game-dylib-cpu-target.patch"
 
+# Avoid a false strings(1) flush error: grep -q closes the pipe as soon as it finds a match.
+apply_once "$UPSTREAM" "$ROOT/patches/ios-shell-no-sigpipe.patch"
+
 echo
 echo "Third-party source trees are pinned and patched for the upstream iOS shell build."
 echo "This is dependency preparation only; it does not build the iOS runtime or include GTA V data."

@@ -11,6 +11,7 @@ on:
       - "tools/tests/test_rpf7_inspect.py"
       - "tools/build_local_ios_game_dylib.sh"
       - "patches/ios-game-dylib-cpu-target.patch"
+      - "patches/ios-shell-no-sigpipe.patch"
   workflow_dispatch:
 
 permissions:
@@ -52,6 +53,10 @@ jobs:
           git -C "$UPSTREAM" apply "$GITHUB_WORKSPACE/patches/ios-game-dylib-cpu-target.patch"
           grep -q "GTAV_IOS_CPU_TARGET" "$UPSTREAM/tools/game_dll/build_game_dll.py"
           grep -q "apple-a13" "$UPSTREAM/tools/game_dll/build_game_dll.py"
+          git -C "$UPSTREAM" apply --check "$GITHUB_WORKSPACE/patches/ios-shell-no-sigpipe.patch"
+          git -C "$UPSTREAM" apply "$GITHUB_WORKSPACE/patches/ios-shell-no-sigpipe.patch"
+          grep -F 'strings "$APP/gtav" "$APP"/lib*.dylib | grep "$R" >/dev/null' "$UPSTREAM/tools/ios/make_shell.sh"
+          ! grep -F 'strings "$APP/gtav" "$APP"/lib*.dylib | grep -q "$R"' "$UPSTREAM/tools/ios/make_shell.sh"
           bash -n "$UPSTREAM/tools/ios/make_shell.sh"
           bash -n "$UPSTREAM/tools/ios/make_spirv.sh"
           bash -n "$UPSTREAM/tools/ios/make_app.sh"
@@ -67,6 +72,7 @@ jobs:
             echo "- Shell, shader, packaging and deploy scripts: present and syntax-checked"
             echo "- Game library builder and interface generator: present and Python-compiled"
             echo "- Local iOS game library builder accepts explicit A13/A14/A15 CPU targets (A14 default)"
+            echo "- Upstream shell path-scan pipeline drains strings output without a grep early-close"
             echo
             echo "## Required owner-provided inputs"
             echo
