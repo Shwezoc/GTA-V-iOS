@@ -73,6 +73,8 @@ jobs:
             -DCMAKE_CXX_COMPILER=clang++ \
             -DCMAKE_C_FLAGS="-mcpu=${{ matrix.cpu_target }} $IOS_PREFIX_MAP" \
             -DCMAKE_CXX_FLAGS="-mcpu=${{ matrix.cpu_target }} $IOS_PREFIX_MAP" \
+            -DCMAKE_OBJC_FLAGS="-mcpu=${{ matrix.cpu_target }} $IOS_PREFIX_MAP" \
+            -DCMAKE_OBJCXX_FLAGS="-mcpu=${{ matrix.cpu_target }} $IOS_PREFIX_MAP" \
             -DCMAKE_CXX_STANDARD=23 \
             -DREXGLUE_ENABLE_TRACY=OFF \
             -DCMAKE_INSTALL_PREFIX="$PWD/out/install/ios-arm64"
@@ -110,6 +112,8 @@ jobs:
             -DCMAKE_CXX_COMPILER=clang++ \
             -DCMAKE_C_FLAGS="-mcpu=${{ matrix.cpu_target }} $IOS_PREFIX_MAP" \
             -DCMAKE_CXX_FLAGS="-mcpu=${{ matrix.cpu_target }} $IOS_PREFIX_MAP" \
+            -DCMAKE_OBJC_FLAGS="-mcpu=${{ matrix.cpu_target }} $IOS_PREFIX_MAP" \
+            -DCMAKE_OBJCXX_FLAGS="-mcpu=${{ matrix.cpu_target }} $IOS_PREFIX_MAP" \
             -DCMAKE_PREFIX_PATH="$PWD/../rexglue-sdk/out/install/ios-arm64" \
             -DCMAKE_FIND_ROOT_PATH="$PWD/../rexglue-sdk/out/install/ios-arm64" \
             -DGTAV_GAME_DLL=ON \
