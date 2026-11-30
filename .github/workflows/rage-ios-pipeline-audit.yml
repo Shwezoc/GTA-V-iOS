@@ -53,6 +53,8 @@ jobs:
           git -C "$UPSTREAM" apply "$GITHUB_WORKSPACE/patches/ios-game-dylib-cpu-target.patch"
           grep -q "GTAV_IOS_CPU_TARGET" "$UPSTREAM/tools/game_dll/build_game_dll.py"
           grep -q "apple-a13" "$UPSTREAM/tools/game_dll/build_game_dll.py"
+          PREFIX_MAP='-ffile-prefix-map=$GITHUB_WORKSPACE/upstream/gtav-recomp=.'
+          test "$(grep -Fc -- "$PREFIX_MAP" .github/workflows/rage-ios-runtime.yml)" -eq 2
           git -C "$UPSTREAM" apply --check "$GITHUB_WORKSPACE/patches/ios-shell-no-sigpipe.patch"
           git -C "$UPSTREAM" apply "$GITHUB_WORKSPACE/patches/ios-shell-no-sigpipe.patch"
           grep -F 'for f in "$APP/gtav" "$APP"/lib*.dylib; do' "$UPSTREAM/tools/ios/make_shell.sh"
@@ -74,6 +76,7 @@ jobs:
             echo "- Shell, shader, packaging and deploy scripts: present and syntax-checked"
             echo "- Game library builder and interface generator: present and Python-compiled"
             echo "- Local iOS game library builder accepts explicit A13/A14/A15 CPU targets (A14 default)"
+            echo "- iOS SDK and shell compile with the upstream release's -ffile-prefix-map setting"
             echo "- Upstream shell path scan checks each packaged binary separately and reports the offending file"
             echo
             echo "## Required owner-provided inputs"

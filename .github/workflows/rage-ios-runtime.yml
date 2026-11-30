@@ -62,6 +62,7 @@ jobs:
       - name: Build iOS ReXGlue runtime SDK
         working-directory: upstream/gtav-recomp/rexglue-sdk
         run: |
+          IOS_PREFIX_MAP="-ffile-prefix-map=$GITHUB_WORKSPACE/upstream/gtav-recomp=."
           cmake -S . -B out/build/ios-arm64 -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_SYSTEM_NAME=iOS \
@@ -70,8 +71,8 @@ jobs:
             -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 \
             -DCMAKE_C_COMPILER=clang \
             -DCMAKE_CXX_COMPILER=clang++ \
-            -DCMAKE_C_FLAGS=-mcpu=${{ matrix.cpu_target }} \
-            -DCMAKE_CXX_FLAGS=-mcpu=${{ matrix.cpu_target }} \
+            -DCMAKE_C_FLAGS="-mcpu=${{ matrix.cpu_target }} $IOS_PREFIX_MAP" \
+            -DCMAKE_CXX_FLAGS="-mcpu=${{ matrix.cpu_target }} $IOS_PREFIX_MAP" \
             -DCMAKE_CXX_STANDARD=23 \
             -DREXGLUE_ENABLE_TRACY=OFF \
             -DCMAKE_INSTALL_PREFIX="$PWD/out/install/ios-arm64"
@@ -98,6 +99,7 @@ jobs:
       - name: Configure upstream GTA V iOS shell
         working-directory: upstream/gtav-recomp/gtav
         run: |
+          IOS_PREFIX_MAP="-ffile-prefix-map=$GITHUB_WORKSPACE/upstream/gtav-recomp=."
           cmake -S . -B ../build/ios-shell -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_SYSTEM_NAME=iOS \
@@ -106,8 +108,8 @@ jobs:
             -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 \
             -DCMAKE_C_COMPILER=clang \
             -DCMAKE_CXX_COMPILER=clang++ \
-            -DCMAKE_C_FLAGS=-mcpu=${{ matrix.cpu_target }} \
-            -DCMAKE_CXX_FLAGS=-mcpu=${{ matrix.cpu_target }} \
+            -DCMAKE_C_FLAGS="-mcpu=${{ matrix.cpu_target }} $IOS_PREFIX_MAP" \
+            -DCMAKE_CXX_FLAGS="-mcpu=${{ matrix.cpu_target }} $IOS_PREFIX_MAP" \
             -DCMAKE_PREFIX_PATH="$PWD/../rexglue-sdk/out/install/ios-arm64" \
             -DCMAKE_FIND_ROOT_PATH="$PWD/../rexglue-sdk/out/install/ios-arm64" \
             -DGTAV_GAME_DLL=ON \
