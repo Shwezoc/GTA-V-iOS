@@ -22,14 +22,43 @@ if [[ $# -lt 4 || $# -gt 5 ]]; then
   exit 2
 fi
 
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
 UPSTREAM="$ROOT/upstream/gtav-recomp"
-LLVM_BIN="$(cd "$1" && pwd)"
-GENERATED="$(cd "$2" && pwd)"
-SHELL_ROOT="$(cd "$3" && pwd)"
-OUT="$4"
+LLVM_BIN="$(cd "$1" && pwd -P)"
+GENERATED="$(cd "$2" && pwd -P)"
+SHELL_ROOT="$(cd "$3" && pwd -P)"
+OUT_INPUT="$4"
+OUT="$(python3 -c 'import os, sys; print(os.path.realpath(sys.argv[1]))' "$OUT_INPUT")"
 JOBS="${5:-4}"
 IOS_CPU_TARGET="${IOS_CPU_TARGET:-apple-a14}"
+is_within_repo() {
+  case "$1/" in
+    "$ROOT/"*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+if is_within_repo "$GENERATED"; then
+  echo "ERROR: GENERATED_DIR resolves inside the repository; refusing to process game-specific sources there."
+  exit 2
+fi
+if is_within_repo "$OUT"; then
+  echo "ERROR: OUT_DIR resolves inside the repository; refusing to write game-specific outputs there."
+  exit 2
+fi
+case "$OUT/" in
+  "$GENERATED/"*)
+    echo "ERROR: OUT_DIR must not be inside GENERATED_DIR."
+    exit 2
+    ;;
+esac
+case "$GENERATED/" in
+  "$OUT/"*)
+    echo "ERROR: OUT_DIR must not contain GENERATED_DIR."
+    exit 2
+    ;;
+esac
+
 APP="$SHELL_ROOT/GTAV.app"
 
 case "$IOS_CPU_TARGET" in
@@ -72,7 +101,7 @@ if ! find "$GENERATED" -maxdepth 1 -type f -name "gtav_funcs*.h" -print -quit | 
 fi
 
 mkdir -p "$OUT"
-OUT="$(cd "$OUT" && pwd)"
+OUT="$(cd "$OUT" && pwd -P)"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/gtav-ios-game-build.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 GENERATED_COPY="$WORK/generated"
