@@ -11,6 +11,8 @@ on:
       - "tools/tests/test_audit_generated_filesystem.py"
       - "tools/tests/test_rpf7_inspect.py"
       - "tools/build_local_ios_game_dylib.sh"
+      - "tools/prepare_upstream_ios_deps.sh"
+      - "patches/*.patch"
       - "patches/ios-game-dylib-cpu-target.patch"
       - "patches/ios-shell-no-sigpipe.patch"
   workflow_dispatch:
@@ -34,6 +36,10 @@ jobs:
           bash -n tools/build_local_ios_game_dylib.sh
           bash -n tools/prepare_upstream_ios_deps.sh
           grep -q "IOS_CPU_TARGET" tools/build_local_ios_game_dylib.sh
+          grep -q "GENERATED_DIR resolves inside the repository" tools/build_local_ios_game_dylib.sh
+          grep -q "OUT_DIR resolves inside the repository" tools/build_local_ios_game_dylib.sh
+          grep -q "OUT_DIR must not be inside GENERATED_DIR" tools/build_local_ios_game_dylib.sh
+          grep -q "OUT_DIR must not contain GENERATED_DIR" tools/build_local_ios_game_dylib.sh
           python3 -m py_compile tools/audit_generated_filesystem.py tools/rpf7-inspect.py
           python3 -m unittest discover -s tools/tests -p "test_*.py" -v
 
