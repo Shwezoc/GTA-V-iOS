@@ -7,6 +7,7 @@ on:
     paths:
       - "upstream/gtav-recomp"
       - "tools/prepare_upstream_ios_deps.sh"
+      - "tools/build_local_ios_game_dylib.sh"
       - "patches/*.patch"
       - ".github/workflows/rage-ios-runtime.yml"
 
