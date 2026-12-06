@@ -62,7 +62,94 @@ jobs:
           grep -q "apple-a13" "$UPSTREAM/tools/game_dll/build_game_dll.py"
           PREFIX_MAP='-ffile-prefix-map=$GITHUB_WORKSPACE/upstream/gtav-recomp=.'
           test "$(grep -Fc -- "$PREFIX_MAP" .github/workflows/rage-ios-runtime.yml)" -eq 2
-          DOLLAR='
+          matrix_dollar='          git -C "$UPSTREAM" apply --check "$GITHUB_WORKSPACE/patches/ios-shell-no-sigpipe.patch"
+          git -C "$UPSTREAM" apply "$GITHUB_WORKSPACE/patches/ios-shell-no-sigpipe.patch"
+          grep -F 'for f in "$APP/gtav" "$APP"/*.dylib; do' "$UPSTREAM/tools/ios/make_shell.sh"
+          grep -F 'strings "$f" | grep -F "$R" >/dev/null' "$UPSTREAM/tools/ios/make_shell.sh"
+          grep -F 'build path in a binary ($f): $R' "$UPSTREAM/tools/ios/make_shell.sh"
+          ! grep -F 'strings "$APP/gtav" "$APP"/*.dylib | grep -q "$R"' "$UPSTREAM/tools/ios/make_shell.sh"
+          bash -n "$UPSTREAM/tools/ios/make_shell.sh"
+          bash -n "$UPSTREAM/tools/ios/make_spirv.sh"
+          bash -n "$UPSTREAM/tools/ios/make_app.sh"
+          bash -n "$UPSTREAM/tools/ios/deploy.sh"
+          python3 -m py_compile "$UPSTREAM/tools/game_dll/build_game_dll.py"
+          python3 -m py_compile "$UPSTREAM/tools/game_dll/gen_interface.py"
+          {
+            echo "# RAGE iOS pipeline audit"
+            echo
+            echo "- Project commit: $(git rev-parse HEAD)"
+            echo "- Upstream commit: $(git -C "$UPSTREAM" rev-parse HEAD)"
+            echo "- iOS docs: present"
+            echo "- Shell, shader, packaging and deploy scripts: present and syntax-checked"
+            echo "- Game library builder and interface generator: present and Python-compiled"
+            echo "- Local iOS game library builder accepts explicit A13/A14/A15 CPU targets (A14 default)"
+            echo "- C, C++, Objective-C and Objective-C++ iOS compile flags all use -ffile-prefix-map in both CMake configurations"
+            echo "- Upstream shell path scan checks each packaged binary separately and reports the offending file"
+            echo
+            echo "## Required owner-provided inputs"
+            echo
+            echo "The game-specific library and game shaders are generated from a compatible, locally owned game installation. This audit deliberately does not download, contain, or publish proprietary game data, generated game code, shader caches, or an IPA."
+            echo
+            echo "## Next build gate"
+            echo
+            echo "Run the upstream Build for iPhone pipeline in a private environment with the owner's compatible game installation, LLVM toolchain, shader cache and signing identity."
+          } | tee "$RUNNER_TEMP/RAGE-IOS-PIPELINE-AUDIT.md"
+
+      - name: Upload pipeline audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: rage-ios-pipeline-audit
+          path: ${{ runner.temp }}/RAGE-IOS-PIPELINE-AUDIT.md
+
+          MATRIX_EXPR="${DOLLAR}{{ matrix.cpu_target }}"
+          for language in C CXX OBJC OBJCXX; do
+            compiler_flags="-DCMAKE_${language}_FLAGS=\"-mcpu=${MATRIX_EXPR} \\$IOS_PREFIX_MAP\""
+            test "$(grep -Fc -- "$compiler_flags" .github/workflows/rage-ios-runtime.yml)" -eq 2
+          done
+          git -C "$UPSTREAM" apply --check "$GITHUB_WORKSPACE/patches/ios-shell-no-sigpipe.patch"
+          git -C "$UPSTREAM" apply "$GITHUB_WORKSPACE/patches/ios-shell-no-sigpipe.patch"
+          grep -F 'for f in "$APP/gtav" "$APP"/*.dylib; do' "$UPSTREAM/tools/ios/make_shell.sh"
+          grep -F 'strings "$f" | grep -F "$R" >/dev/null' "$UPSTREAM/tools/ios/make_shell.sh"
+          grep -F 'build path in a binary ($f): $R' "$UPSTREAM/tools/ios/make_shell.sh"
+          ! grep -F 'strings "$APP/gtav" "$APP"/*.dylib | grep -q "$R"' "$UPSTREAM/tools/ios/make_shell.sh"
+          bash -n "$UPSTREAM/tools/ios/make_shell.sh"
+          bash -n "$UPSTREAM/tools/ios/make_spirv.sh"
+          bash -n "$UPSTREAM/tools/ios/make_app.sh"
+          bash -n "$UPSTREAM/tools/ios/deploy.sh"
+          python3 -m py_compile "$UPSTREAM/tools/game_dll/build_game_dll.py"
+          python3 -m py_compile "$UPSTREAM/tools/game_dll/gen_interface.py"
+          {
+            echo "# RAGE iOS pipeline audit"
+            echo
+            echo "- Project commit: $(git rev-parse HEAD)"
+            echo "- Upstream commit: $(git -C "$UPSTREAM" rev-parse HEAD)"
+            echo "- iOS docs: present"
+            echo "- Shell, shader, packaging and deploy scripts: present and syntax-checked"
+            echo "- Game library builder and interface generator: present and Python-compiled"
+            echo "- Local iOS game library builder accepts explicit A13/A14/A15 CPU targets (A14 default)"
+            echo "- C, C++, Objective-C and Objective-C++ iOS compile flags all use -ffile-prefix-map in both CMake configurations"
+            echo "- Upstream shell path scan checks each packaged binary separately and reports the offending file"
+            echo
+            echo "## Required owner-provided inputs"
+            echo
+            echo "The game-specific library and game shaders are generated from a compatible, locally owned game installation. This audit deliberately does not download, contain, or publish proprietary game data, generated game code, shader caches, or an IPA."
+            echo
+            echo "## Next build gate"
+            echo
+            echo "Run the upstream Build for iPhone pipeline in a private environment with the owner's compatible game installation, LLVM toolchain, shader cache and signing identity."
+          } | tee "$RUNNER_TEMP/RAGE-IOS-PIPELINE-AUDIT.md"
+
+      - name: Upload pipeline audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: rage-ios-pipeline-audit
+          path: ${{ runner.temp }}/RAGE-IOS-PIPELINE-AUDIT.md
+
+          matrix_ref="${matrix_dollar}{{ matrix.cpu_target }}"
+          for language in C CXX OBJC OBJCXX; do
+            compiler_flags="-DCMAKE_${language}_FLAGS=\"-mcpu=${matrix_ref} \$IOS_PREFIX_MAP\""
+            test "$(grep -Fc -- "$compiler_flags" .github/workflows/rage-ios-runtime.yml)" -eq 2
+          done
           git -C "$UPSTREAM" apply --check "$GITHUB_WORKSPACE/patches/ios-shell-no-sigpipe.patch"
           git -C "$UPSTREAM" apply "$GITHUB_WORKSPACE/patches/ios-shell-no-sigpipe.patch"
           grep -F 'for f in "$APP/gtav" "$APP"/*.dylib; do' "$UPSTREAM/tools/ios/make_shell.sh"
