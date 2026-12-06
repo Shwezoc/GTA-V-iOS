@@ -62,7 +62,13 @@ jobs:
           grep -q "apple-a13" "$UPSTREAM/tools/game_dll/build_game_dll.py"
           PREFIX_MAP='-ffile-prefix-map=$GITHUB_WORKSPACE/upstream/gtav-recomp=.'
           test "$(grep -Fc -- "$PREFIX_MAP" .github/workflows/rage-ios-runtime.yml)" -eq 2
-          matrix_dollar='          git -C "$UPSTREAM" apply --check "$GITHUB_WORKSPACE/patches/ios-shell-no-sigpipe.patch"
+          matrix_dollar='$'
+          matrix_ref="${matrix_dollar}{{ matrix.cpu_target }}"
+          for language in C CXX OBJC OBJCXX; do
+            compiler_flags="-DCMAKE_${language}_FLAGS=\"-mcpu=${matrix_ref} \$IOS_PREFIX_MAP\""
+            test "$(grep -Fc -- "$compiler_flags" .github/workflows/rage-ios-runtime.yml)" -eq 2
+          done
+          git -C "$UPSTREAM" apply --check "$GITHUB_WORKSPACE/patches/ios-shell-no-sigpipe.patch"
           git -C "$UPSTREAM" apply "$GITHUB_WORKSPACE/patches/ios-shell-no-sigpipe.patch"
           grep -F 'for f in "$APP/gtav" "$APP"/*.dylib; do' "$UPSTREAM/tools/ios/make_shell.sh"
           grep -F 'strings "$f" | grep -F "$R" >/dev/null' "$UPSTREAM/tools/ios/make_shell.sh"
