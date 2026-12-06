@@ -1,9 +1,9 @@
 diff --git a/tools/ios/make_shell.sh b/tools/ios/make_shell.sh
 --- a/tools/ios/make_shell.sh
 +++ b/tools/ios/make_shell.sh
-@@ -39,1 +39,6 @@
--if strings "$APP/gtav" "$APP"/lib*.dylib | grep -q "$R"; then echo "build path in a binary: $R"; exit 1; fi
-+for f in "$APP/gtav" "$APP"/lib*.dylib; do
+@@ -39,1 +39,7 @@
+-if strings "$APP/gtav" "$APP"/*.dylib | grep -q "$R"; then echo "build path in a binary: $R"; exit 1; fi
++for f in "$APP/gtav" "$APP"/*.dylib; do
 +  if strings "$f" | grep -F "$R" >/dev/null; then
 +    echo "build path in a binary ($f): $R"
 +    exit 1
