@@ -59,8 +59,7 @@ jobs:
 
           git -C "$UPSTREAM" apply --check "$GITHUB_WORKSPACE/patches/ios-shell-no-sigpipe.patch"
           git -C "$UPSTREAM" apply "$GITHUB_WORKSPACE/patches/ios-shell-no-sigpipe.patch"
-          grep -F 'for f in "$APP/gtav" "$APP"/*.dylib; do' "$UPSTREAM/tools/ios/make_shell.sh"
-          grep -F 'strings "$f" | grep -F "$R" >/dev/null' "$UPSTREAM/tools/ios/make_shell.sh"
+          grep -F 'strings "$APP/gtav" "$APP"/*.dylib | grep -F "$R" >/dev/null' "$UPSTREAM/tools/ios/make_shell.sh"
           bash -n "$UPSTREAM/tools/ios/make_shell.sh"
           bash -n "$UPSTREAM/tools/ios/make_spirv.sh"
           bash -n "$UPSTREAM/tools/ios/make_app.sh"
