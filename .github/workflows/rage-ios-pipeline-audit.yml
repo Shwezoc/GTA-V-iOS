@@ -68,7 +68,7 @@ jobs:
           python3 -m py_compile "$UPSTREAM/tools/game_dll/gen_interface.py"
 
           PREFIX_MAP='-ffile-prefix-map=$GITHUB_WORKSPACE/upstream/gtav-recomp=.'
-          test "$(grep -Fc -- "$PREFIX_MAP" .github/workflows/rage-ios-runtime.yml)" -eq 2
+          test "$(grep -Fc -- "$PREFIX_MAP" .github/workflows/rage-ios-runtime.yml)" -eq 8
 
           {
             echo "# RAGE iOS pipeline audit"
