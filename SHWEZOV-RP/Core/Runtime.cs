@@ -37,7 +37,8 @@ public sealed class Runtime
         _transport = new TransportSystem(_s, _economy, Notify);
         _ui = new UiRenderer(_s, Activate, Save);
         ApplyOfflineSummary();
-        Notify(_s.Character.CharacterCreated ? "SHWEZOV RP Alpha — системы загружены" : "Создайте персонажа в приложении PROFILE");
+        Notify(_s.Character.CharacterCreated ? "SHWEZOV RP Alpha — системы загружены" : "Создайте персонажа через SHWEZOV в iFruit");
+        Notify(new NativeIfruitProbe().ReadSnapshot());
     }
 
     public void Tick()
