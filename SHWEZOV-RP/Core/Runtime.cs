@@ -49,10 +49,7 @@ public sealed class Runtime
         _ui.Tick();
         string? phoneDiagnostic = _ifruitProbe.Poll();
         if (!string.IsNullOrEmpty(phoneDiagnostic))
-        {
-            FileLogger.Info("IFRUIT-PROBE", phoneDiagnostic);
-            Notify(phoneDiagnostic);
-        }
+            FileLogger.Info("IFRUIT-SNAPSHOT", phoneDiagnostic);
 
         _jobs.Tick(); _life.Tick(); _crime.Tick(); _social.Tick(); _character.Tick(); _transport.Tick();
         EnforceVehicleRules();
