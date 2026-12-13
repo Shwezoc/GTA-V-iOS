@@ -70,7 +70,6 @@ internal sealed class NativeIfruitAppHost
     private int _cell = -1;
     private int _page = 1;
     private int _selected;
-    private DateTime _lastRowCheck = DateTime.MinValue;
     private DateTime _lastDraw = DateTime.MinValue;
     private DateTime _lastRegistrationNotice = DateTime.MinValue;
     private PhonePage? _activePage;
@@ -118,24 +117,31 @@ internal sealed class NativeIfruitAppHost
                 return;
             }
 
-            if (DateTime.UtcNow >= _lastRowCheck.AddSeconds(1))
-            {
-                _lastRowCheck = DateTime.UtcNow;
-                KeepAppRowAlive();
-            }
+            // The native controller can rebuild all 35 rows on phone startup,
+            // character switches, and scripted app launches. Verify our complete
+            // row every tick, but write only when one of its fields was changed.
+            KeepAppRowAlive();
 
             if (phoneState == PhoneStateHome)
             {
-                // The game rebuilds the iFruit grid from a snapshot. Re-push our
-                // tile while home is visible so a native rebuild cannot erase it.
-                DrawHomeTile(scaleform);
-                _homeTileDrawn = true;
+                // The movie keeps a grid snapshot. Repaint only when we arrive
+                // home or the controller has rebuilt/claimed our cell; this avoids
+                // issuing Scaleform calls every frame on the iPhone port.
+                bool cellOwned = _cell >= 0 &&
+                    Read(GridMapBase + 1 + _cell) == _appSlot &&
+                    Read(GridUsedBase + 1 + _cell) != 0;
+                if (!_homeTileDrawn || !cellOwned)
+                {
+                    DrawHomeTile(scaleform);
+                    _homeTileDrawn = scaleform != 0;
+                }
                 _lastDraw = DateTime.UtcNow;
                 _opened = false;
                 _activePage = null;
                 return;
             }
 
+            _homeTileDrawn = false;
             if (phoneState != PhoneStateApp && phoneState != PhoneStateNested)
             {
                 _opened = false;
@@ -277,17 +283,23 @@ internal sealed class NativeIfruitAppHost
 
     private void KeepAppRowAlive()
     {
-        int pos = Read(AppField(_appSlot, PositionOffset));
-        int page = Read(AppField(_appSlot, PageOffset));
-        if (pos != _cell || page != _page)
-        {
-            WriteLabel(AppField(_appSlot, NameOffset), _appLabelKey ?? "CELL_223");
-            WriteLabel(AppField(_appSlot, ScriptOffset), DecoyScript);
-            Write(AppField(_appSlot, ScriptHashOffset), unchecked((int)Function.Call<uint>(Hash.GET_HASH_KEY, DecoyScript)));
-            Write(AppField(_appSlot, IconOffset), HomeIconSave);
-            Write(AppField(_appSlot, PageOffset), _page);
-            Write(AppField(_appSlot, PositionOffset), _cell);
-        }
+        int row = AppField(_appSlot, 0);
+        int expectedHash = unchecked((int)Function.Call<uint>(Hash.GET_HASH_KEY, DecoyScript));
+        bool intact = ReadLabel(row) == (_appLabelKey ?? "CELL_223") &&
+                      ReadLabel(row + ScriptOffset) == DecoyScript &&
+                      Read(row + ScriptHashOffset) == expectedHash &&
+                      Read(row + IconOffset) == HomeIconSave &&
+                      Read(row + PageOffset) == _page &&
+                      Read(row + PositionOffset) == _cell;
+        if (intact) return;
+
+        WriteLabel(row + NameOffset, _appLabelKey ?? "CELL_223");
+        WriteLabel(row + ScriptOffset, DecoyScript);
+        Write(row + ScriptHashOffset, expectedHash);
+        Write(row + IconOffset, HomeIconSave);
+        Write(row + PageOffset, _page);
+        // Position is the visibility switch, so write it last.
+        Write(row + PositionOffset, _cell);
     }
 
     private void DrawHomeTile(int scaleform)
@@ -514,6 +526,21 @@ internal sealed class NativeIfruitAppHost
             NotifyStatus("SHWEZOV iFruit GXT: " + ex.GetType().Name);
         }
         return null;
+    }
+
+    private static string ReadLabel(int global)
+    {
+        byte[] bytes = new byte[16];
+        for (int word = 0; word < 4; word++)
+        {
+            int value = Read(global + word);
+            bytes[word * 4] = (byte)value;
+            bytes[word * 4 + 1] = (byte)(value >> 8);
+            bytes[word * 4 + 2] = (byte)(value >> 16);
+            bytes[word * 4 + 3] = (byte)(value >> 24);
+        }
+        int length = Array.IndexOf(bytes, (byte)0);
+        return Encoding.ASCII.GetString(bytes, 0, length < 0 ? bytes.Length : length);
     }
 
     private static void WriteLabel(int global, string text)
