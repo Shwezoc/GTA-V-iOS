@@ -29,7 +29,6 @@ public sealed class NativeIfruitProbe
     private DateTime _lastReport = DateTime.MinValue;
     private DateTime _rawScanUntil = DateTime.MinValue;
     private DateTime _lastRawScan = DateTime.MinValue;
-    private int _lastPhoneInputState;
     private const int PhoneControl = 27; // INPUT_PHONE
     private const int RawScanLimit = 256;
 
@@ -54,52 +53,54 @@ public sealed class NativeIfruitProbe
             bool changed = state != _lastState ||
                            selected != _lastSelected ||
                            scaleform != _lastScaleform;
-            bool refresh = DateTime.UtcNow >= _lastReport.AddSeconds(2);
+            DateTime now = DateTime.UtcNow;
+            bool refresh = now >= _lastReport.AddSeconds(2);
+            bool scanDue = now <= _rawScanUntil &&
+                           now >= _lastRawScan.AddMilliseconds(250);
 
             _lastState = state;
             _lastSelected = selected;
             _lastScaleform = scaleform;
-            if (!changed && !refresh && _lastReport != DateTime.MinValue)
+            if (!changed && !refresh && !scanDue && !phonePressed)
                 return null;
 
-            _lastReport = DateTime.UtcNow;
-            var report = new StringBuilder(1200);
-            report.Append("owner=").Append(owner)
-                  .Append(" state=").Append(state)
-                  .Append(" selected=").Append(selected)
-                  .Append(" scaleform=").Append(scaleform)
-                  .Append(" flags=").Append(Read(CellphoneFlagsGlobal))
-                  .Append(" page=").Append(Read(GridPageGlobal))
-                  .Append(" highlight=").Append(Read(GridSelectionGlobal));
-
-            report.Append(" | APP_ROWS");
-            foreach (int slot in CandidateSlots)
+            if (changed || refresh || phonePressed)
             {
-                report.Append(" slot").Append(slot).Append("=[");
-                for (int field = 0; field < AppStride; field++)
+                _lastReport = now;
+                var report = new StringBuilder(1200);
+                report.Append("owner=").Append(owner)
+                      .Append(" state=").Append(state)
+                      .Append(" selected=").Append(selected)
+                      .Append(" scaleform=").Append(scaleform)
+                      .Append(" flags=").Append(Read(CellphoneFlagsGlobal))
+                      .Append(" page=").Append(Read(GridPageGlobal))
+                      .Append(" highlight=").Append(Read(GridSelectionGlobal));
+
+                report.Append(" | APP_ROWS");
+                foreach (int slot in CandidateSlots)
                 {
-                    if (field > 0) report.Append(',');
-                    report.Append(Read(AppField(slot, field)));
+                    report.Append(" slot").Append(slot).Append("=[");
+                    for (int field = 0; field < AppStride; field++)
+                    {
+                        if (field > 0) report.Append(',');
+                        report.Append(Read(AppField(slot, field)));
+                    }
+                    report.Append(']');
                 }
-                report.Append(']');
+
+                report.Append(" | GRID");
+                for (int cell = 0; cell < 9; cell++)
+                {
+                    report.Append(" c").Append(cell).Append('=')
+                          .Append(Read(GridMapBase + 1 + cell)).Append('/')
+                          .Append(Read(GridUsedBase + 1 + cell));
+                }
+                FileLogger.Info("IFRUIT-SNAPSHOT", report.ToString());
             }
 
-            report.Append(" | GRID");
-            for (int cell = 0; cell < 9; cell++)
+            if (scanDue)
             {
-                report.Append(" c").Append(cell).Append('=')
-                      .Append(Read(GridMapBase + 1 + cell)).Append('/')
-                      .Append(Read(GridUsedBase + 1 + cell));
-            }
-
-            string snapshot = report.ToString();
-            if (phonePressed || changed)
-                FileLogger.Info("IFRUIT-SNAPSHOT", snapshot);
-
-            if (DateTime.UtcNow <= _rawScanUntil &&
-                DateTime.UtcNow >= _lastRawScan.AddMilliseconds(250))
-            {
-                _lastRawScan = DateTime.UtcNow;
+                _lastRawScan = now;
                 DumpNonZeroWindow(21580, 21740, "PHONE_STRUCT");
                 DumpNonZeroWindow(9480, 10220, "PHONE_APPS");
             }
