@@ -1,41 +1,107 @@
 using System;
+using System.Text;
 using GTA.Native;
 
 namespace SHWEZOV.RP.Systems;
 
 /// <summary>
-/// Read-only compatibility probe for GTA V Legacy build b3889.
-/// It deliberately performs no writes to the game's global memory.
+/// Live, read-only iFruit probe for Legacy b3889. It waits for the phone
+/// state machine to become active before reporting values; startup zeroes
+/// are not treated as a successful compatibility check.
 /// </summary>
 public sealed class NativeIfruitProbe
 {
-    // GTA V Legacy Online 1.73 / game build b3889 indices.
     private const int PhoneOwnerIndex = 21649;
     private const int PhoneStateGlobal = PhoneOwnerIndex + 1;
     private const int SelectedAppGlobal = PhoneOwnerIndex + 3;
     private const int PhoneScaleformHandleGlobal = 21630;
+    private const int CellphoneFlagsGlobal = 9502;
+    private const int AppTableBase = 9509;
+    private const int GridMapBase = 10050;
+    private const int GridUsedBase = 10087;
+    private const int GridPageGlobal = 10124;
+    private const int GridSelectionGlobal = PhoneOwnerIndex - 20;
+    private const int AppStride = 15;
+    private const int[] CandidateSlots = { 19, 18, 22, 12, 8, 6 };
 
-    public string ReadSnapshot()
+    private int _lastState = int.MinValue;
+    private int _lastSelected = int.MinValue;
+
+    /// <summary>
+    /// Returns a diagnostic only when the phone enters a useful state or
+    /// the selected app changes. No writes are made to game memory.
+    /// </summary>
+    public string? Poll()
     {
         try
         {
-            int owner = GlobalVariable.Get(PhoneOwnerIndex).Read<int>();
-            int state = GlobalVariable.Get(PhoneStateGlobal).Read<int>();
-            int selected = GlobalVariable.Get(SelectedAppGlobal).Read<int>();
-            int scaleform = GlobalVariable.Get(PhoneScaleformHandleGlobal).Read<int>();
+            int owner = Read(PhoneOwnerIndex);
+            int state = Read(PhoneStateGlobal);
+            int selected = Read(SelectedAppGlobal);
+            int scaleform = Read(PhoneScaleformHandleGlobal);
 
-            bool plausible = owner >= 0 && owner <= 2 &&
-                             state >= 0 && state <= 12 &&
-                             selected >= -1 && selected < 64 &&
-                             scaleform >= 0;
+            string? report = null;
+            if (state == 6 && _lastState != 6)
+            {
+                report = BuildHomeReport(owner, state, selected, scaleform);
+            }
+            else if ((state == 7 || state == 8) &&
+                     (state != _lastState || selected != _lastSelected))
+            {
+                report = BuildAppReport(owner, state, selected, scaleform);
+            }
 
-            return plausible
-                ? $"iFruit globals OK • owner={owner} state={state} app={selected} sf={scaleform}"
-                : $"iFruit globals readable, values unusual • owner={owner} state={state} app={selected} sf={scaleform}";
+            _lastState = state;
+            _lastSelected = selected;
+            return report;
         }
         catch (Exception ex)
         {
-            return "iFruit globals unavailable • " + ex.GetType().Name + ": " + ex.Message;
+            // Avoid repeating a persistent read error every frame.
+            if (_lastState == int.MinValue)
+            {
+                _lastState = -1;
+                return "iFruit live probe unavailable: " + ex.GetType().Name;
+            }
+            return null;
         }
     }
+
+    private static string BuildHomeReport(int owner, int state, int selected, int scaleform)
+    {
+        int page = Read(GridPageGlobal);
+        int highlight = Read(GridSelectionGlobal);
+        var slots = new StringBuilder();
+        foreach (int slot in CandidateSlots)
+        {
+            int pos = Read(AppField(slot, 4));
+            int appPage = Read(AppField(slot, 11));
+            int icon = Read(AppField(slot, 10));
+            if (slots.Length > 0) slots.Append(',');
+            slots.Append(slot).Append(':').Append(pos).Append('/').Append(appPage).Append('/').Append(icon);
+        }
+
+        var grid = new StringBuilder();
+        for (int cell = 0; cell < 9; cell++)
+        {
+            if (cell > 0) grid.Append(',');
+            grid.Append(Read(GridMapBase + 1 + cell)).Append('/')
+                .Append(Read(GridUsedBase + 1 + cell));
+        }
+
+        return $"iFruit HOME s={state} own={owner} sf={scaleform} sel={selected} page={page} hi={highlight} rows[{slots}] grid[{grid}]";
+    }
+
+    private static string BuildAppReport(int owner, int state, int selected, int scaleform)
+    {
+        int flags = Read(CellphoneFlagsGlobal);
+        int slot = Array.IndexOf(CandidateSlots, selected) >= 0 ? selected : -1;
+        string row = slot < 0
+            ? "row=not-addon"
+            : $"row={slot}:pos={Read(AppField(slot, 4))},page={Read(AppField(slot, 11))},icon={Read(AppField(slot, 10))},hash={Read(AppField(slot, 9))}";
+        return $"iFruit APP s={state} own={owner} sf={scaleform} selected={selected} load23={((flags >> 23) & 1)} {row}";
+    }
+
+    private static int AppField(int slot, int offset) => AppTableBase + 1 + slot * AppStride + offset;
+    private static int Read(int index) => GlobalVariable.Get(index).Read<int>();
 }
