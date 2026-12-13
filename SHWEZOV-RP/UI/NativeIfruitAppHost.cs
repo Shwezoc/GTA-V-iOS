@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
-using System.Runtime.InteropServices;
 using GTA;
 using GTA.Native;
 using SHWEZOV.RP.Core;
@@ -51,13 +50,6 @@ internal sealed class NativeIfruitAppHost
     // CELL_2000 is only the Scaleform literal-string placeholder (~a~), not a
     // real app-name GXT label. The native home-grid builder resolves the row
     // name as a GXT key, so borrow an unused real label and replace its text.
-    private static readonly string[] AppNameDonors =
-    {
-        "CELL_223", "CELL_224", "CELL_228", "CELL_230", "CELL_231", "CELL_234",
-        "CELL_235", "CELL_236", "CELL_237", "CELL_238", "CELL_239", "CELL_242"
-    };
-    private const ulong GetLabelTextHash = 0x7B5280EBA9840C72;
-    private const ulong DoesTextLabelExistHash = 0xAC09CA973C564252;
     private const string DecoyScript = "shwezov_rp_app";
 
     private readonly RPState _state;
@@ -72,6 +64,9 @@ internal sealed class NativeIfruitAppHost
     private int _decoyScriptHash;
     private int _lastScaleform;
     private int _selected;
+    private int[]? _originalAppRow;
+    private int _hiddenSettingsOriginalPosition = int.MinValue;
+    private bool _shutdown;
     private DateTime _lastDraw = DateTime.MinValue;
     private DateTime _lastRegistrationNotice = DateTime.MinValue;
     private PhonePage? _activePage;
@@ -103,7 +98,7 @@ internal sealed class NativeIfruitAppHost
 
     public void Tick()
     {
-        if (_disabled) return;
+        if (_disabled || _shutdown) return;
 
         try
         {
@@ -204,14 +199,23 @@ internal sealed class NativeIfruitAppHost
             return;
         }
 
-        _appLabelKey = AcquireAppNameLabel("SHWEZOV");
-        if (string.IsNullOrEmpty(_appLabelKey))
+        if (!ValidateAppTable(out string tableReason))
         {
-            FileLogger.Info("IFRUIT-REGISTER", "Could not acquire an unused GXT donor label");
             _appSlot = -1;
-            NotifyRegistrationIssue("не удалось получить GXT-метку для названия приложения");
+            FileLogger.Info("IFRUIT-VALIDATION", "App table validation failed; no globals were changed: " + tableReason);
+            NotifyRegistrationIssue("таблица iFruit не прошла проверку; запись отменена");
             return;
         }
+
+        if (!GxtLabelLease.TryAcquire("SHWEZOV", out string acquiredLabel, out string labelReason))
+        {
+            _appSlot = -1;
+            FileLogger.Info("IFRUIT-GXT", "No safe GXT name label: " + labelReason);
+            NotifyRegistrationIssue("не найдена безопасная GXT-метка для названия");
+            return;
+        }
+        _appLabelKey = acquiredLabel;
+        FileLogger.Info("IFRUIT-GXT", "Name label acquired: " + labelReason);
 
         int page = 1;
         int cell = FindFreeCell(page);
@@ -222,19 +226,27 @@ internal sealed class NativeIfruitAppHost
             if (settingsPage != page || settingsCell < 0 || settingsCell >= 9)
             {
                 FileLogger.Info("IFRUIT-REGISTER", "No free grid cell; settingsPage=" + settingsPage + " settingsCell=" + settingsCell);
+                GxtLabelLease.Restore(_appLabelKey);
+                _appLabelKey = null;
                 _appSlot = -1;
                 NotifyRegistrationIssue("главный экран заполнен; безопасная ячейка не найдена");
                 return;
             }
 
             // Slot 10 is the duplicate Settings tile in the stock single-player grid.
+            _hiddenSettingsOriginalPosition = settingsCell;
             Write(AppField(DuplicateSettingsSlot, PositionOffset), HiddenPosition);
+            FileLogger.Info("IFRUIT-REGISTER", "Temporarily hiding duplicate Settings row 10 at cell " + settingsCell + "; original position will be restored on shutdown");
             cell = settingsCell;
         }
 
         _page = page;
         _cell = cell;
         _decoyScriptHash = unchecked((int)Function.Call<uint>(Hash.GET_HASH_KEY, DecoyScript));
+        _originalAppRow = new int[AppStride];
+        int originalRowBase = AppField(_appSlot, 0);
+        for (int field = 0; field < AppStride; field++)
+            _originalAppRow[field] = Read(originalRowBase + field);
 
         WriteLabel(AppField(_appSlot, NameOffset), _appLabelKey);
         WriteLabel(AppField(_appSlot, ScriptOffset), DecoyScript);
@@ -243,8 +255,19 @@ internal sealed class NativeIfruitAppHost
         Write(AppField(_appSlot, PageOffset), _page);
         Write(AppField(_appSlot, PositionOffset), _cell);
 
+        if (!VerifyAppRow())
+        {
+            FileLogger.Info("IFRUIT-REGISTER", "App row read-back verification failed; restoring original row and GXT label");
+            RestoreOriginalAppRow();
+            GxtLabelLease.Restore(_appLabelKey);
+            _appLabelKey = null;
+            _appSlot = -1;
+            _cell = -1;
+            return;
+        }
+
         _registered = true;
-        FileLogger.Info("IFRUIT-REGISTER", "Writing app row=" + _appSlot + " page=" + _page + " cell=" + _cell + " label=" + _appLabelKey + " script=" + DecoyScript + " scriptHash=" + _decoyScriptHash + " icon=" + HomeIconSave);
+        FileLogger.Info("IFRUIT-REGISTER", "App row verified; row=" + _appSlot + " page=" + _page + " cell=" + _cell + " label=" + _appLabelKey + " script=" + DecoyScript + " scriptHash=" + _decoyScriptHash + " icon=" + HomeIconSave);
         DrawHomeTile(scaleform);
         _homeTileDrawn = true;
         NotifyStatus("SHWEZOV добавлен в iFruit • слот " + _appSlot + " • ячейка " + _cell);
@@ -255,7 +278,7 @@ internal sealed class NativeIfruitAppHost
         foreach (int slot in CandidateSlots)
         {
             int position = Read(AppField(slot, PositionOffset));
-            if (position < 0 || position >= 9)
+            if (position == HiddenPosition || position < 0)
                 return slot;
         }
         return -1;
@@ -322,24 +345,67 @@ internal sealed class NativeIfruitAppHost
 
     private void DrawHomeTile(int scaleform)
     {
-        if (scaleform == 0 || _cell < 0) return;
+        if (scaleform == 0 || _cell < 0 || _appSlot < 0) return;
+
+        // Strategy A: accept the native grid if the controller already consumed our row.
+        int nativeMap = Read(GridMapBase + 1 + _cell);
+        int nativeUsed = Read(GridUsedBase + 1 + _cell);
+        FileLogger.Info("IFRUIT-STRATEGY-A", "Native table/grid check: cell=" + _cell + " map=" + nativeMap + " used=" + nativeUsed);
+        if (nativeMap == _appSlot && nativeUsed != 0)
+        {
+            RedrawHomeView(scaleform);
+            FileLogger.Info("IFRUIT-STRATEGY-A", "Native grid route accepted");
+            return;
+        }
+
+        // Strategy B: literal CELL_2000 text, independent of the GXT home-grid label path.
+        FileLogger.Info("IFRUIT-STRATEGY-B", "Trying direct Scaleform tile with CELL_2000 literal text");
+        PushHomeTile(scaleform, literalText: true);
+        if (VerifyGridCell())
+        {
+            RedrawHomeView(scaleform);
+            FileLogger.Info("IFRUIT-STRATEGY-B", "Direct literal tile verified in grid map");
+            return;
+        }
+
+        // Strategy C: use the leased GXT key if this Scaleform build rejects literal text.
+        FileLogger.Info("IFRUIT-STRATEGY-C", "Trying direct Scaleform tile with leased GXT label");
+        PushHomeTile(scaleform, literalText: false);
+        RedrawHomeView(scaleform);
+        FileLogger.Info("IFRUIT-STRATEGY-C", "GXT tile attempt complete; map=" + Read(GridMapBase + 1 + _cell) + " used=" + Read(GridUsedBase + 1 + _cell));
+    }
+
+    private void PushHomeTile(int scaleform, bool literalText)
+    {
         Function.Call(Hash.BEGIN_SCALEFORM_MOVIE_METHOD, scaleform, "SET_DATA_SLOT");
         Function.Call(Hash.SCALEFORM_MOVIE_METHOD_ADD_PARAM_INT, HomeView);
         Function.Call(Hash.SCALEFORM_MOVIE_METHOD_ADD_PARAM_INT, _cell);
         Function.Call(Hash.SCALEFORM_MOVIE_METHOD_ADD_PARAM_INT, HomeIconSave);
         Function.Call(Hash.SCALEFORM_MOVIE_METHOD_ADD_PARAM_INT, 0);
-        PushText("SHWEZOV");
+        if (literalText) PushText("SHWEZOV");
+        else PushGxtLabel(_appLabelKey ?? "CELL_223");
         Function.Call(Hash.SCALEFORM_MOVIE_METHOD_ADD_PARAM_INT, 255);
         Function.Call(Hash.END_SCALEFORM_MOVIE_METHOD);
-
         Write(GridMapBase + 1 + _cell, _appSlot);
         Write(GridUsedBase + 1 + _cell, 1);
+    }
 
+    private bool VerifyGridCell() =>
+        Read(GridMapBase + 1 + _cell) == _appSlot && Read(GridUsedBase + 1 + _cell) != 0;
+
+    private static void RedrawHomeView(int scaleform)
+    {
         Function.Call(Hash.BEGIN_SCALEFORM_MOVIE_METHOD, scaleform, "DISPLAY_VIEW");
         Function.Call(Hash.SCALEFORM_MOVIE_METHOD_ADD_PARAM_INT, HomeView);
         int highlight = Read(GridSelectionGlobal);
         Function.Call(Hash.SCALEFORM_MOVIE_METHOD_ADD_PARAM_INT, highlight >= 0 && highlight < 9 ? highlight : 0);
         Function.Call(Hash.END_SCALEFORM_MOVIE_METHOD);
+    }
+
+    private static void PushGxtLabel(string label)
+    {
+        Function.Call(Hash.BEGIN_TEXT_COMMAND_SCALEFORM_STRING, label);
+        Function.Call(Hash.END_TEXT_COMMAND_SCALEFORM_STRING);
     }
 
     private void ShowHomeMenu()
@@ -516,34 +582,102 @@ internal sealed class NativeIfruitAppHost
     private static int Read(int index) => GlobalVariable.Get(index).Read<int>();
     private static void Write(int index, int value) => GlobalVariable.Get(index).Write<int>(value);
 
-    private static string? AcquireAppNameLabel(string value)
+    private bool ValidateAppTable(out string reason)
     {
+        reason = string.Empty;
         try
         {
-            byte[] replacement = Encoding.UTF8.GetBytes(value + "\0");
-            foreach (string donor in AppNameDonors)
+            foreach (int knownSlot in new[] { 0, 1, 3 })
             {
-                if (!Function.Call<bool>((Hash)DoesTextLabelExistHash, donor)) continue;
-                IntPtr address = Function.Call<IntPtr>((Hash)GetLabelTextHash, donor);
-                if (address == IntPtr.Zero) continue;
-
-                int length = 0;
-                while (length < 256 && Marshal.ReadByte(address, length) != 0) length++;
-                if (length >= 256 || replacement.Length > length + 1) continue;
-
-                // Keep the original label intact in the GXT allocation. The
-                // selected donor is deliberately from the unused-label pool.
-                byte[] original = new byte[length + 1];
-                Marshal.Copy(address, original, 0, original.Length);
-                Marshal.Copy(replacement, 0, address, replacement.Length);
-                return donor;
+                int position = Read(AppField(knownSlot, PositionOffset));
+                int page = Read(AppField(knownSlot, PageOffset));
+                if (position < 0 || position >= 9 || (page != 1 && page != 2))
+                {
+                    reason = "known row " + knownSlot + " has position=" + position + " page=" + page;
+                    return false;
+                }
             }
+            for (int cell = 0; cell < 9; cell++)
+            {
+                int map = Read(GridMapBase + 1 + cell);
+                int used = Read(GridUsedBase + 1 + cell);
+                if (map < 0 || map >= AppCount || (used != 0 && used != 1))
+                {
+                    reason = "grid cell " + cell + " has map=" + map + " used=" + used;
+                    return false;
+                }
+            }
+            int pageValue = Read(GridPageGlobal);
+            if (pageValue < 0 || pageValue > 2)
+            {
+                reason = "grid page global has unexpected value " + pageValue;
+                return false;
+            }
+            reason = "known rows and grid arrays are plausible; currentPage=" + pageValue;
+            return true;
         }
         catch (Exception ex)
         {
-            NotifyStatus("SHWEZOV iFruit GXT: " + ex.GetType().Name);
+            reason = ex.GetType().Name + ": " + ex.Message;
+            return false;
         }
-        return null;
+    }
+
+    private bool VerifyAppRow()
+    {
+        int row = AppField(_appSlot, 0);
+        return ReadLabel(row) == _appLabelKey &&
+               ReadLabel(row + ScriptOffset) == DecoyScript &&
+               Read(row + ScriptHashOffset) == _decoyScriptHash &&
+               Read(row + IconOffset) == HomeIconSave &&
+               Read(row + PageOffset) == _page &&
+               Read(row + PositionOffset) == _cell;
+    }
+
+    private void RestoreOriginalAppRow()
+    {
+        if (_appSlot < 0 || _originalAppRow == null) return;
+        int row = AppField(_appSlot, 0);
+        for (int field = 0; field < AppStride; field++)
+            Write(row + field, _originalAppRow[field]);
+        _originalAppRow = null;
+    }
+
+    public void Shutdown()
+    {
+        if (_shutdown) return;
+        _shutdown = true;
+        try
+        {
+            int scaleform = Read(PhoneScaleformGlobal);
+            if (scaleform != 0 && _cell >= 0 && _appSlot >= 0 &&
+                Read(GridMapBase + 1 + _cell) == _appSlot)
+            {
+                Function.Call(Hash.BEGIN_SCALEFORM_MOVIE_METHOD, scaleform, "SET_DATA_SLOT");
+                Function.Call(Hash.SCALEFORM_MOVIE_METHOD_ADD_PARAM_INT, HomeView);
+                Function.Call(Hash.SCALEFORM_MOVIE_METHOD_ADD_PARAM_INT, _cell);
+                Function.Call(Hash.END_SCALEFORM_MOVIE_METHOD);
+                Write(GridMapBase + 1 + _cell, 0);
+                Write(GridUsedBase + 1 + _cell, 0);
+                RedrawHomeView(scaleform);
+            }
+        }
+        catch (Exception ex) { FileLogger.Error("IFRUIT-SHUTDOWN", "Could not clear the app tile", ex); }
+
+        try
+        {
+            if (_appSlot >= 0 && _originalAppRow != null &&
+                Read(AppField(_appSlot, ScriptHashOffset)) == _decoyScriptHash)
+                RestoreOriginalAppRow();
+            if (_hiddenSettingsOriginalPosition != int.MinValue &&
+                Read(AppField(DuplicateSettingsSlot, PositionOffset)) == HiddenPosition)
+                Write(AppField(DuplicateSettingsSlot, PositionOffset), _hiddenSettingsOriginalPosition);
+        }
+        catch (Exception ex) { FileLogger.Error("IFRUIT-SHUTDOWN", "Could not restore app table rows", ex); }
+
+        if (!string.IsNullOrEmpty(_appLabelKey))
+            GxtLabelLease.Restore(_appLabelKey);
+        FileLogger.Info("IFRUIT-SHUTDOWN", "Native iFruit adapter shutdown complete");
     }
 
     private static string ReadLabel(int global)
