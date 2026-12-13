@@ -174,6 +174,7 @@ internal sealed class NativeIfruitAppHost
         {
             _disabled = true;
             FileLogger.Error("IFRUIT-ERROR", "Native iFruit adapter stopped", ex);
+            Shutdown();
             NotifyStatus("SHWEZOV iFruit adapter stopped: " + ex.GetType().Name + " — " + ex.Message);
             // Do not repeatedly touch memory if the VPORT implementation differs.
             Function.Call(Hash.BEGIN_TEXT_COMMAND_PRINT, "STRING");
@@ -259,6 +260,9 @@ internal sealed class NativeIfruitAppHost
         {
             FileLogger.Info("IFRUIT-REGISTER", "App row read-back verification failed; restoring original row and GXT label");
             RestoreOriginalAppRow();
+            if (_hiddenSettingsOriginalPosition != int.MinValue &&
+                Read(AppField(DuplicateSettingsSlot, PositionOffset)) == HiddenPosition)
+                Write(AppField(DuplicateSettingsSlot, PositionOffset), _hiddenSettingsOriginalPosition);
             GxtLabelLease.Restore(_appLabelKey);
             _appLabelKey = null;
             _appSlot = -1;
