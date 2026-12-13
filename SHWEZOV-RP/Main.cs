@@ -17,13 +17,20 @@ public sealed class Main : Script
         {
             _runtime = new Runtime();
             Tick += OnTick;
-            FileLogger.Info("BOOT", "Main script initialized; Tick handler attached");
+            Aborted += OnAborted;
+            FileLogger.Info("BOOT", "Main script initialized; Tick and Aborted handlers attached");
         }
         catch (Exception ex)
         {
             FileLogger.Error("FATAL", "Main script initialization failed", ex);
             throw;
         }
+    }
+
+    private void OnAborted(object? sender, EventArgs e)
+    {
+        try { _runtime.Shutdown(); }
+        catch (Exception ex) { FileLogger.Error("SHUTDOWN", "Runtime shutdown failed", ex); }
     }
 
     private void OnTick(object? sender, EventArgs e)
