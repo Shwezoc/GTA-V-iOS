@@ -19,7 +19,7 @@ public sealed class TransportSystem
         var model = new Model("taxi"); model.Request(3000);
         if (!model.IsLoaded) { _notify("Не удалось загрузить модель такси"); return; }
         Vector3 spawn = player.Position + player.ForwardVector * 9f;
-        _taxi = World.CreateVehicle(model, spawn, player.Heading);
+        _taxi = Vehicle.Create(model, spawn, player.Heading);
         if (_taxi == null || !_taxi.Exists()) { _notify("Не удалось создать такси"); return; }
         _driver = Function.Call<int>(Hash.CREATE_RANDOM_PED_AS_DRIVER, _taxi.Handle, true);
         if (_driver == 0) { _taxi.Delete(); _taxi = null; _notify("Не удалось создать водителя"); return; }
