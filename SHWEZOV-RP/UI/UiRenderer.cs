@@ -30,6 +30,8 @@ public sealed class UiRenderer
 
     public void Tick() => _phone?.Tick();
 
+    public void Shutdown() => _phone?.Shutdown();
+
     public void DrawHud(string notification)
     {
         string clock = Function.Call<int>(Hash.GET_CLOCK_HOURS).ToString("00") + ":" +
