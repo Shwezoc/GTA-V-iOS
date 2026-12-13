@@ -109,7 +109,7 @@ public sealed class UiRenderer
         PhonePage.Documents => new[] { "STATE ID: " + _s.Character.StateId, "CLASS C LICENSE: " + (_s.Character.HasClassCLicense ? "VALID" : "NOT ISSUED"), "VEHICLE REGISTRATION", "BACK" },
         PhonePage.Contacts => new[] { "MEET A LOCAL", "BACK" },
         PhonePage.Messages => new[] { "SEND MESSAGE", "LATEST MESSAGE", "BACK" },
-        PhonePage.Transport => new[] { "CALL TAXI", "MY VEHICLES", "BACK" },
+        PhonePage.Transport => new[] { "CALL TAXI", "BUY USED CAR — $2,500", "MY VEHICLES", "BACK" },
         PhonePage.Housing => new[] { "PALETO BAY RENTAL — $450 / MONTH", "SLEEP", "SHOWER", "PAY RENT ARREARS", "BACK" },
         PhonePage.Jobs => new[] { "STORE CLERK — $16/H", "FARM WORKER — $18/H", "MECHANIC ASSISTANT — $20/H", "LUMBER WORKER — $22/H", "START / STOP SHIFT", "BACK" },
         PhonePage.Gps => new[] { "PALETO BAY", "SANDY SHORES", "LOS SANTOS", "HOSPITAL", "GAS STATION", "BACK" },
