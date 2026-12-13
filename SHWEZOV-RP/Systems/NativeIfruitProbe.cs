@@ -27,6 +27,11 @@ public sealed class NativeIfruitProbe
     private int _lastSelected = int.MinValue;
     private int _lastScaleform = int.MinValue;
     private DateTime _lastReport = DateTime.MinValue;
+    private DateTime _rawScanUntil = DateTime.MinValue;
+    private DateTime _lastRawScan = DateTime.MinValue;
+    private int _lastPhoneInputState;
+    private const int PhoneControl = 27; // INPUT_PHONE
+    private const int RawScanLimit = 256;
 
     public string? Poll()
     {
@@ -36,6 +41,15 @@ public sealed class NativeIfruitProbe
             int state = Read(PhoneStateGlobal);
             int selected = Read(SelectedAppGlobal);
             int scaleform = Read(PhoneScaleformHandleGlobal);
+
+            bool phonePressed =
+                Function.Call<bool>(Hash.IS_CONTROL_JUST_PRESSED, 0, PhoneControl) ||
+                Function.Call<bool>(Hash.IS_DISABLED_CONTROL_JUST_PRESSED, 0, PhoneControl);
+            if (phonePressed)
+            {
+                _rawScanUntil = DateTime.UtcNow.AddSeconds(4);
+                FileLogger.Info("IFRUIT-INPUT", "INPUT_PHONE pressed; starting read-only global scan for 4 seconds");
+            }
 
             bool changed = state != _lastState ||
                            selected != _lastSelected ||
@@ -78,12 +92,49 @@ public sealed class NativeIfruitProbe
                       .Append(Read(GridUsedBase + 1 + cell));
             }
 
-            return report.ToString();
+            string snapshot = report.ToString();
+            if (phonePressed || changed)
+                FileLogger.Info("IFRUIT-SNAPSHOT", snapshot);
+
+            if (DateTime.UtcNow <= _rawScanUntil &&
+                DateTime.UtcNow >= _lastRawScan.AddMilliseconds(250))
+            {
+                _lastRawScan = DateTime.UtcNow;
+                DumpNonZeroWindow(21580, 21740, "PHONE_STRUCT");
+                DumpNonZeroWindow(9480, 10220, "PHONE_APPS");
+            }
+
+            return null;
         }
         catch (Exception ex)
         {
             return "READ-ERROR " + ex.GetType().FullName + ": " + ex.Message;
         }
+    }
+
+    private void DumpNonZeroWindow(int first, int last, string label)
+    {
+        var values = new StringBuilder(2048);
+        int found = 0;
+        int omitted = 0;
+        for (int index = first; index <= last; index++)
+        {
+            int value = Read(index);
+            if (value == 0) continue;
+            if (found < RawScanLimit)
+            {
+                if (found > 0) values.Append(' ');
+                values.Append(index).Append('=').Append(value);
+                found++;
+            }
+            else omitted++;
+        }
+
+        FileLogger.Info("IFRUIT-RAWSCAN",
+            label + " range=" + first + ".." + last +
+            " nonzero=" + (found + omitted) +
+            " values=[" + values + "]" +
+            (omitted > 0 ? " truncated=" + omitted : ""));
     }
 
     private static int AppField(int slot, int offset) => AppTableBase + 1 + slot * AppStride + offset;
