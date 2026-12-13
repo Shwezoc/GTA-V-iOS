@@ -212,6 +212,12 @@ internal sealed class NativeIfruitAppHost
         return -1;
     }
 
+    private static void ClearLoadingFlag()
+    {
+        int flags = Read(CellphoneFlagsGlobal);
+        Write(CellphoneFlagsGlobal, flags & ~(1 << AppLoadingBit));
+    }
+
     private void KeepAppRowAlive()
     {
         int pos = Read(AppField(OurSlot, PositionOffset));
