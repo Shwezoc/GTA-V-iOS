@@ -44,6 +44,12 @@ public sealed class Runtime
         FileLogger.Info("BOOT", "Runtime initialized; iFruit adapter constructed");
     }
 
+    public void Shutdown()
+    {
+        _ui.Shutdown();
+        FileLogger.Info("BOOT", "Runtime shutdown requested");
+    }
+
     public void Tick()
     {
         _ui.Tick();
