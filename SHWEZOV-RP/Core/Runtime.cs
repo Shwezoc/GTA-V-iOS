@@ -21,6 +21,8 @@ public sealed class Runtime
     private string _notification = "SHWEZOV RP loaded";
     private DateTime _notificationUntil = DateTime.UtcNow.AddSeconds(5);
     private DateTime _autosave = DateTime.UtcNow.AddMinutes(2);
+    private DateTime _nextVehicleRuleCheck = DateTime.MinValue;
+    private bool _vehicleExitRequested;
 
     public Runtime()
     {
@@ -62,7 +64,8 @@ public sealed class Runtime
                 break;
             case PhonePage.Transport:
                 if (i == 0) _transport.CallTaxi();
-                else if (i == 1) Notify("Личных автомобилей: " + _s.Transport.OwnedVehicles.Count);
+                else if (i == 1) _transport.BuyUsedCar();
+                else if (i == 2) Notify("Личных зарегистрированных автомобилей: " + _s.Transport.OwnedVehicles.Count);
                 break;
             case PhonePage.Housing:
                 if (i == 1) _life.Sleep(); else if (i == 2) _life.Shower(); else if (i == 3) _life.PayArrears(); else if (i == 0) Notify("Дом: Paleto Bay. Аренда $450/месяц.");
@@ -91,17 +94,33 @@ public sealed class Runtime
 
     private void EnforceVehicleRules()
     {
-        if (_crime.CanStealCars) return;
+        if (DateTime.UtcNow < _nextVehicleRuleCheck) return;
+        _nextVehicleRuleCheck = DateTime.UtcNow.AddMilliseconds(500);
         var player = Game.Player.Character;
-        if (!Function.Call<bool>(Hash.IS_PED_IN_ANY_VEHICLE, player.Handle, false)) return;
+        if (!Function.Call<bool>(Hash.IS_PED_IN_ANY_VEHICLE, player.Handle, false))
+        {
+            _vehicleExitRequested = false;
+            return;
+        }
         int vehicle = Function.Call<int>(Hash.GET_VEHICLE_PED_IS_IN, player.Handle, false);
-        if (vehicle == 0 || Function.Call<int>(Hash.GET_PED_IN_VEHICLE_SEAT, vehicle, -1, false) != player.Handle) return;
+        if (vehicle == 0 || Function.Call<int>(Hash.GET_PED_IN_VEHICLE_SEAT, vehicle, -1, false) != player.Handle)
+        {
+            _vehicleExitRequested = false;
+            return;
+        }
         uint model = Function.Call<uint>(Hash.GET_ENTITY_MODEL, vehicle);
         uint taxi = Function.Call<uint>(Hash.GET_HASH_KEY, "taxi");
         uint bus = Function.Call<uint>(Hash.GET_HASH_KEY, "bus");
         uint coach = Function.Call<uint>(Hash.GET_HASH_KEY, "coach");
-        if (model == taxi || model == bus || model == coach) return;
+        bool owned = _s.Transport.OwnedVehicles.Exists(name => Function.Call<uint>(Hash.GET_HASH_KEY, name) == model);
+        if (owned || model == taxi || model == bus || model == coach || _crime.CanStealCars)
+        {
+            _vehicleExitRequested = false;
+            return;
+        }
+        if (_vehicleExitRequested) return;
         Function.Call(Hash.TASK_LEAVE_VEHICLE, player.Handle, vehicle, 0);
+        _vehicleExitRequested = true;
         Notify("Личный транспорт недоступен. Угон откроется в криминальной карьере.");
     }
 
