@@ -15,18 +15,18 @@ public sealed class UiRenderer
     public UiRenderer(RPState state, Action<PhonePage, int> activate, Action save) { _s = state; _activate = activate; _save = save; }
     public void Tick()
     {
-        if (Game.IsControlJustPressed(0, Control.Phone)) { _open = !_open; _page = PhonePage.Home; _selected = 0; }
+        if (Game.IsControlJustPressed(Control.Phone)) { _open = !_open; _page = PhonePage.Home; _selected = 0; }
         if (!_open) return;
         Function.Call(Hash.DISABLE_CONTROL_ACTION, 0, (int)Control.Phone, true);
-        if (Game.IsControlJustPressed(0, Control.FrontendCancel))
+        if (Game.IsControlJustPressed(Control.FrontendCancel))
         {
             if (_page == PhonePage.Home) _open = false; else { _page = PhonePage.Home; _selected = 0; }
             return;
         }
         int count = Items().Length;
-        if (Game.IsControlJustPressed(0, Control.FrontendUp)) _selected = (_selected - 1 + count) % count;
-        if (Game.IsControlJustPressed(0, Control.FrontendDown)) _selected = (_selected + 1) % count;
-        if (Game.IsControlJustPressed(0, Control.FrontendAccept))
+        if (Game.IsControlJustPressed(Control.FrontendUp)) _selected = (_selected - 1 + count) % count;
+        if (Game.IsControlJustPressed(Control.FrontendDown)) _selected = (_selected + 1) % count;
+        if (Game.IsControlJustPressed(Control.FrontendAccept))
         {
             if (_page == PhonePage.Home) { _page = (PhonePage)(_selected + 1); _selected = 0; }
             else if (_page == PhonePage.Settings && _selected == 0) _save();
