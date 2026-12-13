@@ -19,6 +19,7 @@ public sealed class Runtime
     private readonly CharacterSystem _character;
     private readonly TransportSystem _transport;
     private readonly UiRenderer _ui;
+    private readonly NativeIfruitProbe _ifruitProbe = new();
     private string _notification = "SHWEZOV RP loaded";
     private DateTime _notificationUntil = DateTime.UtcNow.AddSeconds(5);
     private DateTime _autosave = DateTime.UtcNow.AddMinutes(2);
@@ -38,12 +39,15 @@ public sealed class Runtime
         _ui = new UiRenderer(_s, Activate, Save);
         ApplyOfflineSummary();
         Notify(_s.Character.CharacterCreated ? "SHWEZOV RP Alpha — системы загружены" : "Создайте персонажа через SHWEZOV в iFruit");
-        Notify(new NativeIfruitProbe().ReadSnapshot());
     }
 
     public void Tick()
     {
-        _ui.Tick(); _jobs.Tick(); _life.Tick(); _crime.Tick(); _social.Tick(); _character.Tick(); _transport.Tick();
+        _ui.Tick();
+        string? phoneDiagnostic = _ifruitProbe.Poll();
+        if (!string.IsNullOrEmpty(phoneDiagnostic)) Notify(phoneDiagnostic);
+
+        _jobs.Tick(); _life.Tick(); _crime.Tick(); _social.Tick(); _character.Tick(); _transport.Tick();
         EnforceVehicleRules();
         if (DateTime.UtcNow >= _autosave) { Save(); _autosave = DateTime.UtcNow.AddMinutes(2); }
         _ui.DrawHud(DateTime.UtcNow < _notificationUntil ? _notification : "");
