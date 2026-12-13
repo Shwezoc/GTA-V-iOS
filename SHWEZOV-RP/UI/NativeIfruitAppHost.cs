@@ -645,8 +645,10 @@ internal sealed class NativeIfruitAppHost
     {
         if (_appSlot < 0 || _originalAppRow == null) return;
         int row = AppField(_appSlot, 0);
+        // Restore visibility last so the phone never sees a half-restored row.
         for (int field = 0; field < AppStride; field++)
-            Write(row + field, _originalAppRow[field]);
+            if (field != PositionOffset) Write(row + field, _originalAppRow[field]);
+        Write(row + PositionOffset, _originalAppRow[PositionOffset]);
         _originalAppRow = null;
     }
 
@@ -673,9 +675,14 @@ internal sealed class NativeIfruitAppHost
 
         try
         {
-            if (_appSlot >= 0 && _originalAppRow != null &&
-                Read(AppField(_appSlot, ScriptHashOffset)) == _decoyScriptHash)
-                RestoreOriginalAppRow();
+            if (_appSlot >= 0 && _originalAppRow != null)
+            {
+                int row = AppField(_appSlot, 0);
+                bool rowStillOurs = Read(row + ScriptHashOffset) == _decoyScriptHash ||
+                                    ReadLabel(row) == _appLabelKey ||
+                                    ReadLabel(row + ScriptOffset) == DecoyScript;
+                if (rowStillOurs) RestoreOriginalAppRow();
+            }
             if (_hiddenSettingsOriginalPosition != int.MinValue &&
                 Read(AppField(DuplicateSettingsSlot, PositionOffset)) == HiddenPosition)
                 Write(AppField(DuplicateSettingsSlot, PositionOffset), _hiddenSettingsOriginalPosition);
