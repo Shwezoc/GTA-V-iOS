@@ -582,7 +582,7 @@ internal sealed class NativeIfruitAppHost
     }
 
     private static bool JustPressed(Control control) =>
-        Game.IsControlJustPressed(control) ||
+        Function.Call<bool>(Hash.IS_CONTROL_JUST_PRESSED, 0, (int)control) ||
         Function.Call<bool>(Hash.IS_DISABLED_CONTROL_JUST_PRESSED, 0, (int)control);
 
     private static int AppField(int slot, int offset) => AppTableBase + 1 + slot * AppStride + offset;
