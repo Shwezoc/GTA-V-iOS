@@ -35,7 +35,9 @@ internal sealed class NativeIfruitAppHost
     private const int PageOffset = 11;
     private const int HiddenPosition = -99;
 
-    private const int OurSlot = 19;
+    // Known add-on rows in the Legacy b3889 app table. Never overwrite an occupied row.
+    private static readonly int[] CandidateSlots = { 19, 18, 22, 12, 8, 6 };
+    private int _appSlot = -1;
     private const int DuplicateSettingsSlot = 10;
     private const int HomeView = 1;
     private const int SettingsView = 13;
@@ -59,6 +61,7 @@ internal sealed class NativeIfruitAppHost
     private int _selected;
     private DateTime _lastRowCheck = DateTime.MinValue;
     private DateTime _lastDraw = DateTime.MinValue;
+    private DateTime _lastRegistrationNotice = DateTime.MinValue;
     private PhonePage? _activePage;
     private List<MenuEntry> _entries = new();
 
@@ -97,9 +100,10 @@ internal sealed class NativeIfruitAppHost
 
             if (!_registered)
             {
-                // Wait until the real phone controller has raised its Scaleform.
+                // Retry while the native phone is fully raised. A busy row or a
+                // transiently unavailable grid must not permanently disable RP.
                 if (phoneState == PhoneStateHome && scaleform != 0)
-                    RegisterApp();
+                    RegisterApp(scaleform);
                 return;
             }
 
@@ -111,12 +115,11 @@ internal sealed class NativeIfruitAppHost
 
             if (phoneState == PhoneStateHome)
             {
-                if (!_homeTileDrawn || DateTime.UtcNow >= _lastDraw.AddSeconds(1))
-                {
-                    DrawHomeTile(scaleform);
-                    _homeTileDrawn = true;
-                    _lastDraw = DateTime.UtcNow;
-                }
+                // The game rebuilds the iFruit grid from a snapshot. Re-push our
+                // tile while home is visible so a native rebuild cannot erase it.
+                DrawHomeTile(scaleform);
+                _homeTileDrawn = true;
+                _lastDraw = DateTime.UtcNow;
                 _opened = false;
                 _activePage = null;
                 return;
@@ -129,7 +132,7 @@ internal sealed class NativeIfruitAppHost
                 return;
             }
 
-            if (!_opened && Read(SelectedAppGlobal) == OurSlot)
+            if (!_opened && Read(SelectedAppGlobal) == _appSlot)
             {
                 ClearLoadingFlag();
                 _opened = true;
@@ -151,6 +154,7 @@ internal sealed class NativeIfruitAppHost
         catch (Exception ex)
         {
             _disabled = true;
+            NotifyStatus("SHWEZOV iFruit adapter stopped: " + ex.GetType().Name + " — " + ex.Message);
             // Do not repeatedly touch memory if the VPORT implementation differs.
             Function.Call(Hash.BEGIN_TEXT_COMMAND_PRINT, "STRING");
             Function.Call(Hash.ADD_TEXT_COMPONENT_SUBSTRING_PLAYER_NAME,
@@ -159,15 +163,18 @@ internal sealed class NativeIfruitAppHost
         }
     }
 
-    private void RegisterApp()
+    private void RegisterApp(int scaleform)
     {
-        int state = Read(PhoneStateGlobal);
-        int scaleform = Read(PhoneScaleformGlobal);
-        if (state != PhoneStateHome || scaleform == 0) return;
+        if (Read(PhoneStateGlobal) != PhoneStateHome || scaleform == 0) return;
 
-        int existingPosition = Read(AppField(OurSlot, PositionOffset));
-        if (existingPosition >= 0 && existingPosition < 9)
-            throw new InvalidOperationException("SHWEZOV app slot 19 is already occupied.");
+        // Slot 19 is the conventional first choice, but another script may own it.
+        // Scan only the add-on rows known to be unused by the base game.
+        _appSlot = FindFreeAppSlot();
+        if (_appSlot < 0)
+        {
+            NotifyRegistrationIssue("нет свободной строки iFruit (19/18/22/12/8/6)");
+            return;
+        }
 
         int page = 1;
         int cell = FindFreeCell(page);
@@ -176,8 +183,13 @@ internal sealed class NativeIfruitAppHost
             int settingsPage = Read(AppField(DuplicateSettingsSlot, PageOffset));
             int settingsCell = Read(AppField(DuplicateSettingsSlot, PositionOffset));
             if (settingsPage != page || settingsCell < 0 || settingsCell >= 9)
-                throw new InvalidOperationException("No safe iFruit home-screen cell is available.");
-            // Slot 10 is the duplicate Settings tile; hide only that duplicate.
+            {
+                _appSlot = -1;
+                NotifyRegistrationIssue("главный экран заполнен; безопасная ячейка не найдена");
+                return;
+            }
+
+            // Slot 10 is the duplicate Settings tile in the stock single-player grid.
             Write(AppField(DuplicateSettingsSlot, PositionOffset), HiddenPosition);
             cell = settingsCell;
         }
@@ -185,16 +197,42 @@ internal sealed class NativeIfruitAppHost
         _page = page;
         _cell = cell;
 
-        WriteLabel(AppField(OurSlot, NameOffset), AppLabelKey);
-        WriteLabel(AppField(OurSlot, ScriptOffset), DecoyScript);
-        Write(AppField(OurSlot, ScriptHashOffset), unchecked((int)Function.Call<uint>(Hash.GET_HASH_KEY, DecoyScript)));
-        Write(AppField(OurSlot, IconOffset), HomeIconSave);
-        Write(AppField(OurSlot, PageOffset), _page);
-        Write(AppField(OurSlot, PositionOffset), _cell);
+        WriteLabel(AppField(_appSlot, NameOffset), AppLabelKey);
+        WriteLabel(AppField(_appSlot, ScriptOffset), DecoyScript);
+        Write(AppField(_appSlot, ScriptHashOffset), unchecked((int)Function.Call<uint>(Hash.GET_HASH_KEY, DecoyScript)));
+        Write(AppField(_appSlot, IconOffset), HomeIconSave);
+        Write(AppField(_appSlot, PageOffset), _page);
+        Write(AppField(_appSlot, PositionOffset), _cell);
 
         _registered = true;
         DrawHomeTile(scaleform);
         _homeTileDrawn = true;
+        NotifyStatus("SHWEZOV добавлен в iFruit • слот " + _appSlot + " • ячейка " + _cell);
+    }
+
+    private static int FindFreeAppSlot()
+    {
+        foreach (int slot in CandidateSlots)
+        {
+            int position = Read(AppField(slot, PositionOffset));
+            if (position < 0 || position >= 9)
+                return slot;
+        }
+        return -1;
+    }
+
+    private void NotifyRegistrationIssue(string message)
+    {
+        if (DateTime.UtcNow < _lastRegistrationNotice.AddSeconds(5)) return;
+        _lastRegistrationNotice = DateTime.UtcNow;
+        NotifyStatus("SHWEZOV iFruit: " + message);
+    }
+
+    private static void NotifyStatus(string message)
+    {
+        Function.Call(Hash.BEGIN_TEXT_COMMAND_THEFEED_POST, "STRING");
+        Function.Call(Hash.ADD_TEXT_COMPONENT_SUBSTRING_PLAYER_NAME, message);
+        Function.Call(Hash.END_TEXT_COMMAND_THEFEED_POST_TICKER, false, true);
     }
 
     private int FindFreeCell(int page)
@@ -202,7 +240,7 @@ internal sealed class NativeIfruitAppHost
         var occupied = new bool[9];
         for (int slot = 0; slot < AppCount; slot++)
         {
-            if (slot == OurSlot) continue;
+            if (slot == _appSlot) continue;
             int slotPage = Read(AppField(slot, PageOffset));
             int pos = Read(AppField(slot, PositionOffset));
             if (slotPage == page && pos >= 0 && pos < 9) occupied[pos] = true;
@@ -220,16 +258,16 @@ internal sealed class NativeIfruitAppHost
 
     private void KeepAppRowAlive()
     {
-        int pos = Read(AppField(OurSlot, PositionOffset));
-        int page = Read(AppField(OurSlot, PageOffset));
+        int pos = Read(AppField(_appSlot, PositionOffset));
+        int page = Read(AppField(_appSlot, PageOffset));
         if (pos != _cell || page != _page)
         {
-            WriteLabel(AppField(OurSlot, NameOffset), AppLabelKey);
-            WriteLabel(AppField(OurSlot, ScriptOffset), DecoyScript);
-            Write(AppField(OurSlot, ScriptHashOffset), unchecked((int)Function.Call<uint>(Hash.GET_HASH_KEY, DecoyScript)));
-            Write(AppField(OurSlot, IconOffset), HomeIconSave);
-            Write(AppField(OurSlot, PageOffset), _page);
-            Write(AppField(OurSlot, PositionOffset), _cell);
+            WriteLabel(AppField(_appSlot, NameOffset), AppLabelKey);
+            WriteLabel(AppField(_appSlot, ScriptOffset), DecoyScript);
+            Write(AppField(_appSlot, ScriptHashOffset), unchecked((int)Function.Call<uint>(Hash.GET_HASH_KEY, DecoyScript)));
+            Write(AppField(_appSlot, IconOffset), HomeIconSave);
+            Write(AppField(_appSlot, PageOffset), _page);
+            Write(AppField(_appSlot, PositionOffset), _cell);
         }
     }
 
@@ -245,7 +283,7 @@ internal sealed class NativeIfruitAppHost
         Function.Call(Hash.SCALEFORM_MOVIE_METHOD_ADD_PARAM_INT, 255);
         Function.Call(Hash.END_SCALEFORM_MOVIE_METHOD);
 
-        Write(GridMapBase + 1 + _cell, OurSlot);
+        Write(GridMapBase + 1 + _cell, _appSlot);
         Write(GridUsedBase + 1 + _cell, 1);
 
         Function.Call(Hash.BEGIN_SCALEFORM_MOVIE_METHOD, scaleform, "DISPLAY_VIEW");
