@@ -22,7 +22,7 @@ public sealed class NativeIfruitProbe
     private const int GridPageGlobal = 10124;
     private const int GridSelectionGlobal = PhoneOwnerIndex - 20;
     private const int AppStride = 15;
-    private const int[] CandidateSlots = { 19, 18, 22, 12, 8, 6 };
+    private static readonly int[] CandidateSlots = { 19, 18, 22, 12, 8, 6 };
 
     private int _lastState = int.MinValue;
     private int _lastSelected = int.MinValue;
