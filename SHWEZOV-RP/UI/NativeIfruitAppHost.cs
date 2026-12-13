@@ -114,7 +114,10 @@ internal sealed class NativeIfruitAppHost
             {
                 // Retry while the native phone is fully raised. A busy row or a
                 // transiently unavailable grid must not permanently disable RP.
-                if (phoneState == PhoneStateHome && scaleform != 0)
+                // Register while the phone is opening or resting on its home screen.
+                // Writing before state 6 lets the native controller consume the row
+                // during its first home-grid build; state 6 is the direct-paint fallback.
+                if (phoneState >= 4 && phoneState <= PhoneStateHome && scaleform != 0)
                     RegisterApp(scaleform);
                 return;
             }
@@ -188,7 +191,7 @@ internal sealed class NativeIfruitAppHost
     {
         int observedState = Read(PhoneStateGlobal);
         FileLogger.Info("IFRUIT-REGISTER", "Registration attempt; state=" + observedState + " scaleform=" + scaleform);
-        if (observedState != PhoneStateHome || scaleform == 0) return;
+        if (observedState < 4 || observedState > PhoneStateHome || scaleform == 0) return;
 
         // Slot 19 is the conventional first choice, but another script may own it.
         // Scan only the add-on rows known to be unused by the base game.
