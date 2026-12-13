@@ -490,7 +490,7 @@ internal sealed class NativeIfruitAppHost
     {
         try
         {
-            byte[] replacement = Encoding.UTF8.GetBytes(value + "\\0");
+            byte[] replacement = Encoding.UTF8.GetBytes(value + "\0");
             foreach (string donor in AppNameDonors)
             {
                 if (!Function.Call<bool>((Hash)DoesTextLabelExistHash, donor)) continue;
