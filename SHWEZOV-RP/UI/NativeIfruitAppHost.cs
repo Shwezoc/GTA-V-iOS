@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using System.Runtime.InteropServices;
 using GTA;
 using GTA.Native;
 using SHWEZOV.RP.Core;
@@ -38,6 +39,7 @@ internal sealed class NativeIfruitAppHost
     // Known add-on rows in the Legacy b3889 app table. Never overwrite an occupied row.
     private static readonly int[] CandidateSlots = { 19, 18, 22, 12, 8, 6 };
     private int _appSlot = -1;
+    private string? _appLabelKey;
     private const int DuplicateSettingsSlot = 10;
     private const int HomeView = 1;
     private const int SettingsView = 13;
@@ -46,7 +48,16 @@ internal sealed class NativeIfruitAppHost
     private const int PhoneStateNested = 8;
     private const int AppLoadingBit = 23;
     private const int HomeIconSave = 43;
-    private const string AppLabelKey = "CELL_2000";
+    // CELL_2000 is only the Scaleform literal-string placeholder (~a~), not a
+    // real app-name GXT label. The native home-grid builder resolves the row
+    // name as a GXT key, so borrow an unused real label and replace its text.
+    private static readonly string[] AppNameDonors =
+    {
+        "CELL_223", "CELL_224", "CELL_228", "CELL_230", "CELL_231", "CELL_234",
+        "CELL_235", "CELL_236", "CELL_237", "CELL_238", "CELL_239", "CELL_242"
+    };
+    private const ulong GetLabelTextHash = 0x7B5280EBA9840C72;
+    private const ulong DoesTextLabelExistHash = 0xAC09CA973C564252;
     private const string DecoyScript = "shwezov_rp_app";
 
     private readonly RPState _state;
@@ -176,6 +187,14 @@ internal sealed class NativeIfruitAppHost
             return;
         }
 
+        _appLabelKey = AcquireAppNameLabel("SHWEZOV");
+        if (string.IsNullOrEmpty(_appLabelKey))
+        {
+            _appSlot = -1;
+            NotifyRegistrationIssue("не удалось получить GXT-метку для названия приложения");
+            return;
+        }
+
         int page = 1;
         int cell = FindFreeCell(page);
         if (cell < 0)
@@ -197,7 +216,7 @@ internal sealed class NativeIfruitAppHost
         _page = page;
         _cell = cell;
 
-        WriteLabel(AppField(_appSlot, NameOffset), AppLabelKey);
+        WriteLabel(AppField(_appSlot, NameOffset), _appLabelKey);
         WriteLabel(AppField(_appSlot, ScriptOffset), DecoyScript);
         Write(AppField(_appSlot, ScriptHashOffset), unchecked((int)Function.Call<uint>(Hash.GET_HASH_KEY, DecoyScript)));
         Write(AppField(_appSlot, IconOffset), HomeIconSave);
@@ -262,7 +281,7 @@ internal sealed class NativeIfruitAppHost
         int page = Read(AppField(_appSlot, PageOffset));
         if (pos != _cell || page != _page)
         {
-            WriteLabel(AppField(_appSlot, NameOffset), AppLabelKey);
+            WriteLabel(AppField(_appSlot, NameOffset), _appLabelKey ?? "CELL_223");
             WriteLabel(AppField(_appSlot, ScriptOffset), DecoyScript);
             Write(AppField(_appSlot, ScriptHashOffset), unchecked((int)Function.Call<uint>(Hash.GET_HASH_KEY, DecoyScript)));
             Write(AppField(_appSlot, IconOffset), HomeIconSave);
@@ -466,6 +485,36 @@ internal sealed class NativeIfruitAppHost
     private static int AppField(int slot, int offset) => AppTableBase + 1 + slot * AppStride + offset;
     private static int Read(int index) => GlobalVariable.Get(index).Read<int>();
     private static void Write(int index, int value) => GlobalVariable.Get(index).Write<int>(value);
+
+    private static string? AcquireAppNameLabel(string value)
+    {
+        try
+        {
+            byte[] replacement = Encoding.UTF8.GetBytes(value + "\\0");
+            foreach (string donor in AppNameDonors)
+            {
+                if (!Function.Call<bool>((Hash)DoesTextLabelExistHash, donor)) continue;
+                IntPtr address = Function.Call<IntPtr>((Hash)GetLabelTextHash, donor);
+                if (address == IntPtr.Zero) continue;
+
+                int length = 0;
+                while (length < 256 && Marshal.ReadByte(address, length) != 0) length++;
+                if (length >= 256 || replacement.Length > length + 1) continue;
+
+                // Keep the original label intact in the GXT allocation. The
+                // selected donor is deliberately from the unused-label pool.
+                byte[] original = new byte[length + 1];
+                Marshal.Copy(address, original, 0, original.Length);
+                Marshal.Copy(replacement, 0, address, replacement.Length);
+                return donor;
+            }
+        }
+        catch (Exception ex)
+        {
+            NotifyStatus("SHWEZOV iFruit GXT: " + ex.GetType().Name);
+        }
+        return null;
+    }
 
     private static void WriteLabel(int global, string text)
     {
