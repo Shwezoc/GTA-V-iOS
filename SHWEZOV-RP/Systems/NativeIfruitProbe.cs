@@ -71,25 +71,21 @@ public sealed class NativeIfruitProbe
     {
         int page = Read(GridPageGlobal);
         int highlight = Read(GridSelectionGlobal);
+        int cell = highlight >= 0 && highlight < 9 ? highlight : 0;
+        int map = Read(GridMapBase + 1 + cell);
+        int used = Read(GridUsedBase + 1 + cell);
+
         var slots = new StringBuilder();
         foreach (int slot in CandidateSlots)
         {
             int pos = Read(AppField(slot, 4));
             int appPage = Read(AppField(slot, 11));
             int icon = Read(AppField(slot, 10));
-            if (slots.Length > 0) slots.Append(',');
+            if (slots.Length > 0) slots.Append(' ');
             slots.Append(slot).Append(':').Append(pos).Append('/').Append(appPage).Append('/').Append(icon);
         }
 
-        var grid = new StringBuilder();
-        for (int cell = 0; cell < 9; cell++)
-        {
-            if (cell > 0) grid.Append(',');
-            grid.Append(Read(GridMapBase + 1 + cell)).Append('/')
-                .Append(Read(GridUsedBase + 1 + cell));
-        }
-
-        return $"iFruit HOME s={state} own={owner} sf={scaleform} sel={selected} page={page} hi={highlight} rows[{slots}] grid[{grid}]";
+        return $"iFruit HOME s{state} own{owner} sf{scaleform} sel{selected} pg{page} hi{highlight} map{map}/u{used} | {slots}";
     }
 
     private static string BuildAppReport(int owner, int state, int selected, int scaleform)
