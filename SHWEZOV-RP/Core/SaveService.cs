@@ -29,7 +29,10 @@ public sealed class SaveService
                 if (state != null) return Normalize(state);
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            FileLogger.Error("SAVE", "Primary player save could not be loaded: " + _savePath, ex);
+        }
         try
         {
             if (File.Exists(_backupPath))
@@ -38,7 +41,11 @@ public sealed class SaveService
                 if (state != null) return Normalize(state);
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            FileLogger.Error("SAVE", "Backup player save could not be loaded: " + _backupPath, ex);
+        }
+        FileLogger.Info("SAVE", "No valid player save found; creating a new RP state");
         return new RPState();
     }
 
