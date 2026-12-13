@@ -69,6 +69,8 @@ internal sealed class NativeIfruitAppHost
     private bool _homeTileDrawn;
     private int _cell = -1;
     private int _page = 1;
+    private int _decoyScriptHash;
+    private int _lastScaleform;
     private int _selected;
     private DateTime _lastDraw = DateTime.MinValue;
     private DateTime _lastRegistrationNotice = DateTime.MinValue;
@@ -107,6 +109,11 @@ internal sealed class NativeIfruitAppHost
         {
             int phoneState = Read(PhoneStateGlobal);
             int scaleform = Read(PhoneScaleformGlobal);
+            if (scaleform != _lastScaleform)
+            {
+                _lastScaleform = scaleform;
+                _homeTileDrawn = false;
+            }
 
             if (!_registered)
             {
@@ -221,10 +228,11 @@ internal sealed class NativeIfruitAppHost
 
         _page = page;
         _cell = cell;
+        _decoyScriptHash = unchecked((int)Function.Call<uint>(Hash.GET_HASH_KEY, DecoyScript));
 
         WriteLabel(AppField(_appSlot, NameOffset), _appLabelKey);
         WriteLabel(AppField(_appSlot, ScriptOffset), DecoyScript);
-        Write(AppField(_appSlot, ScriptHashOffset), unchecked((int)Function.Call<uint>(Hash.GET_HASH_KEY, DecoyScript)));
+        Write(AppField(_appSlot, ScriptHashOffset), _decoyScriptHash);
         Write(AppField(_appSlot, IconOffset), HomeIconSave);
         Write(AppField(_appSlot, PageOffset), _page);
         Write(AppField(_appSlot, PositionOffset), _cell);
@@ -284,7 +292,7 @@ internal sealed class NativeIfruitAppHost
     private void KeepAppRowAlive()
     {
         int row = AppField(_appSlot, 0);
-        int expectedHash = unchecked((int)Function.Call<uint>(Hash.GET_HASH_KEY, DecoyScript));
+        int expectedHash = _decoyScriptHash;
         bool intact = ReadLabel(row) == (_appLabelKey ?? "CELL_223") &&
                       ReadLabel(row + ScriptOffset) == DecoyScript &&
                       Read(row + ScriptHashOffset) == expectedHash &&
