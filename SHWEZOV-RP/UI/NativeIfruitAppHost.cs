@@ -178,6 +178,7 @@ internal sealed class NativeIfruitAppHost
         catch (Exception ex)
         {
             _disabled = true;
+            FileLogger.Error("IFRUIT-ERROR", "Native iFruit adapter stopped", ex);
             NotifyStatus("SHWEZOV iFruit adapter stopped: " + ex.GetType().Name + " — " + ex.Message);
             // Do not repeatedly touch memory if the VPORT implementation differs.
             Function.Call(Hash.BEGIN_TEXT_COMMAND_PRINT, "STRING");
@@ -189,13 +190,16 @@ internal sealed class NativeIfruitAppHost
 
     private void RegisterApp(int scaleform)
     {
-        if (Read(PhoneStateGlobal) != PhoneStateHome || scaleform == 0) return;
+        int observedState = Read(PhoneStateGlobal);
+        FileLogger.Info("IFRUIT-REGISTER", "Registration attempt; state=" + observedState + " scaleform=" + scaleform);
+        if (observedState != PhoneStateHome || scaleform == 0) return;
 
         // Slot 19 is the conventional first choice, but another script may own it.
         // Scan only the add-on rows known to be unused by the base game.
         _appSlot = FindFreeAppSlot();
         if (_appSlot < 0)
         {
+            FileLogger.Info("IFRUIT-REGISTER", "No candidate app row was free; slots=19,18,22,12,8,6");
             NotifyRegistrationIssue("нет свободной строки iFruit (19/18/22/12/8/6)");
             return;
         }
@@ -203,6 +207,7 @@ internal sealed class NativeIfruitAppHost
         _appLabelKey = AcquireAppNameLabel("SHWEZOV");
         if (string.IsNullOrEmpty(_appLabelKey))
         {
+            FileLogger.Info("IFRUIT-REGISTER", "Could not acquire an unused GXT donor label");
             _appSlot = -1;
             NotifyRegistrationIssue("не удалось получить GXT-метку для названия приложения");
             return;
@@ -216,6 +221,7 @@ internal sealed class NativeIfruitAppHost
             int settingsCell = Read(AppField(DuplicateSettingsSlot, PositionOffset));
             if (settingsPage != page || settingsCell < 0 || settingsCell >= 9)
             {
+                FileLogger.Info("IFRUIT-REGISTER", "No free grid cell; settingsPage=" + settingsPage + " settingsCell=" + settingsCell);
                 _appSlot = -1;
                 NotifyRegistrationIssue("главный экран заполнен; безопасная ячейка не найдена");
                 return;
@@ -238,6 +244,7 @@ internal sealed class NativeIfruitAppHost
         Write(AppField(_appSlot, PositionOffset), _cell);
 
         _registered = true;
+        FileLogger.Info("IFRUIT-REGISTER", "Writing app row=" + _appSlot + " page=" + _page + " cell=" + _cell + " label=" + _appLabelKey + " script=" + DecoyScript + " scriptHash=" + _decoyScriptHash + " icon=" + HomeIconSave);
         DrawHomeTile(scaleform);
         _homeTileDrawn = true;
         NotifyStatus("SHWEZOV добавлен в iFruit • слот " + _appSlot + " • ячейка " + _cell);
@@ -257,12 +264,14 @@ internal sealed class NativeIfruitAppHost
     private void NotifyRegistrationIssue(string message)
     {
         if (DateTime.UtcNow < _lastRegistrationNotice.AddSeconds(5)) return;
+        FileLogger.Info("IFRUIT-REGISTER", "Registration issue: " + message);
         _lastRegistrationNotice = DateTime.UtcNow;
         NotifyStatus("SHWEZOV iFruit: " + message);
     }
 
     private static void NotifyStatus(string message)
     {
+        FileLogger.Info("IFRUIT-STATUS", message);
         Function.Call(Hash.BEGIN_TEXT_COMMAND_THEFEED_POST, "STRING");
         Function.Call(Hash.ADD_TEXT_COMPONENT_SUBSTRING_PLAYER_NAME, message);
         Function.Call(Hash.END_TEXT_COMMAND_THEFEED_POST_TICKER, false, true);
@@ -301,6 +310,7 @@ internal sealed class NativeIfruitAppHost
                       Read(row + PositionOffset) == _cell;
         if (intact) return;
 
+        FileLogger.Info("IFRUIT-REPAIR", "App row changed; rewriting slot=" + _appSlot + " current pos=" + Read(row + PositionOffset) + " page=" + Read(row + PageOffset) + " icon=" + Read(row + IconOffset) + " hash=" + Read(row + ScriptHashOffset));
         WriteLabel(row + NameOffset, _appLabelKey ?? "CELL_223");
         WriteLabel(row + ScriptOffset, DecoyScript);
         Write(row + ScriptHashOffset, expectedHash);
