@@ -5,12 +5,12 @@ using SHWEZOV.RP.Systems;
 
 namespace SHWEZOV.RP.UI;
 
-public enum PhonePage { Home, Bank, Wallet, Documents, Contacts, Messages, Transport, Housing, Jobs, Gps, Social, Police, Crime, Life, Settings }
+public enum PhonePage { Home, Bank, Wallet, Documents, Contacts, Messages, Transport, Housing, Jobs, Gps, Social, Police, Crime, Life, Settings, Character }
 
 public sealed class UiRenderer
 {
     private readonly Action<PhonePage, int> _activate; private readonly Action _save; private readonly RPState _s;
-    private readonly string[] _apps = { "BANK", "WALLET", "GOV ID", "CONTACTS", "MESSAGES", "TRANSPORT", "HOUSING", "JOBS", "GPS", "SOCIAL", "POLICE", "CRIME", "LIFE", "SETTINGS" };
+    private readonly string[] _apps = { "BANK", "WALLET", "GOV ID", "CONTACTS", "MESSAGES", "TRANSPORT", "HOUSING", "JOBS", "GPS", "SOCIAL", "POLICE", "CRIME", "LIFE", "SETTINGS", "PROFILE" };
     private PhonePage _page = PhonePage.Home; private bool _open; private int _selected;
     public UiRenderer(RPState state, Action<PhonePage, int> activate, Action save) { _s = state; _activate = activate; _save = save; }
     public void Tick()
@@ -68,13 +68,13 @@ public sealed class UiRenderer
         Text("PALETO BAY  •  SAN ANDREAS", 0.37f, 0.235f, 0.15f, 155, 175, 190);
         Text($"CASH {EconomySystem.Money(_s.Economy.Cash)}   BANK {EconomySystem.Money(_s.Economy.Bank)}", 0.37f, 0.265f, 0.15f, 110, 220, 175);
 
-        string[] labels = { "BANK", "WALLET", "ID", "CONTACTS", "MESSAGES", "CARS", "HOME", "JOBS", "GPS", "SOCIAL", "POLICE", "CRIME", "LIFE", "SETTINGS" };
-        string[] glyphs = { "$", "W", "ID", "C", "SMS", "CAR", "H", "JOB", "GPS", "♥", "PD", "X", "+", "SET" };
+        string[] labels = { "BANK", "WALLET", "ID", "CONTACTS", "MESSAGES", "CARS", "HOME", "JOBS", "GPS", "SOCIAL", "POLICE", "CRIME", "LIFE", "SETTINGS", "PROFILE" };
+        string[] glyphs = { "$", "W", "ID", "C", "SMS", "CAR", "H", "JOB", "GPS", "♥", "PD", "X", "+", "SET", "ME" };
         int[,] colors = {
             { 30, 115, 82 }, { 70, 90, 130 }, { 65, 105, 145 }, { 80, 95, 130 },
             { 45, 130, 105 }, { 100, 100, 110 }, { 140, 95, 70 }, { 75, 110, 90 },
             { 45, 110, 155 }, { 140, 75, 115 }, { 45, 85, 145 }, { 145, 70, 65 },
-            { 80, 125, 85 }, { 80, 85, 95 }
+            { 80, 125, 85 }, { 80, 85, 95 }, { 110, 95, 145 }
         };
         for (int i = 0; i < labels.Length; i++)
         {
@@ -118,6 +118,7 @@ public sealed class UiRenderer
         PhonePage.Crime => new[] { "UNLOCK CAR THIEF CAREER", "COMMIT STREET CRIME", "BACK" },
         PhonePage.Life => new[] { "EAT — $8", "DRINK — $4", "REST STATUS", "BACK" },
         PhonePage.Settings => new[] { "SAVE GAME", "ABOUT SHWEZOV RP", "BACK" },
+        PhonePage.Character => new[] { "EDIT FIRST NAME", "EDIT LAST NAME", "EDIT DATE OF BIRTH", "CREATE / UPDATE PROFILE", "SHOW STATE ID", "BACK" },
         _ => new[] { "BACK" }
     };
     private static void Rect(float x, float y, float w, float h, int r, int g, int b, int a) => Function.Call(Hash.DRAW_RECT, x, y, w, h, r, g, b, a);

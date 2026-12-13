@@ -16,6 +16,7 @@ public sealed class Runtime
     private readonly LifeHousingSystem _life;
     private readonly CrimePoliceSystem _crime;
     private readonly SocialSystem _social;
+    private readonly CharacterSystem _character;
     private readonly TransportSystem _transport;
     private readonly UiRenderer _ui;
     private string _notification = "SHWEZOV RP loaded";
@@ -32,15 +33,16 @@ public sealed class Runtime
         _life = new LifeHousingSystem(_s, _economy, Notify);
         _crime = new CrimePoliceSystem(_s, _economy, Notify);
         _social = new SocialSystem(_s, Notify);
+        _character = new CharacterSystem(_s, Notify, Save);
         _transport = new TransportSystem(_s, _economy, Notify);
         _ui = new UiRenderer(_s, Activate, Save);
         ApplyOfflineSummary();
-        Notify("SHWEZOV RP Alpha — системы загружены");
+        Notify(_s.Character.CharacterCreated ? "SHWEZOV RP Alpha — системы загружены" : "Создайте персонажа в приложении PROFILE");
     }
 
     public void Tick()
     {
-        _ui.Tick(); _jobs.Tick(); _life.Tick(); _crime.Tick(); _social.Tick(); _transport.Tick();
+        _ui.Tick(); _jobs.Tick(); _life.Tick(); _crime.Tick(); _social.Tick(); _character.Tick(); _transport.Tick();
         EnforceVehicleRules();
         if (DateTime.UtcNow >= _autosave) { Save(); _autosave = DateTime.UtcNow.AddMinutes(2); }
         _ui.DrawHud(DateTime.UtcNow < _notificationUntil ? _notification : "");
@@ -56,6 +58,13 @@ public sealed class Runtime
                 else if (i == 2) _economy.Withdraw(100m);
                 else if (i == 3) _economy.Launder(100m);
                 else if (i == 4) Notify(_s.Transactions.Count > 0 ? _s.Transactions[0].Description : "Операций пока нет");
+                break;
+            case PhonePage.Character:
+                if (i == 0) _character.EditFirstName();
+                else if (i == 1) _character.EditLastName();
+                else if (i == 2) _character.EditDateOfBirth();
+                else if (i == 3) _character.CreateProfile();
+                else if (i == 4) Notify($"{_s.Character.FirstName} {_s.Character.LastName} • {_s.Character.StateId}");
                 break;
             case PhonePage.Contacts: if (i == 0) _social.AddLocalContact(); break;
             case PhonePage.Messages:
