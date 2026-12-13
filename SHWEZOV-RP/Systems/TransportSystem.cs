@@ -12,6 +12,30 @@ public sealed class TransportSystem
     private Vehicle? _taxi; private int _driver; private Vector3 _destination; private string _destinationName = "Paleto Bay"; private bool _active;
     public TransportSystem(RPState state, EconomySystem economy, Action<string> notify) { _s = state; _economy = economy; _notify = notify; }
     public void SetDestination(string name) { _destinationName = name; _s.Transport.SelectedDestination = name; _notify("GPS: " + name); }
+    public void BuyUsedCar()
+    {
+        if (_s.Transport.OwnedVehicles.Contains("blista")) { _notify("У вас уже есть Blista"); return; }
+        var player = Game.Player.Character;
+        var model = new Model("blista");
+        model.Request(3000);
+        if (!model.IsLoaded) { _notify("Не удалось загрузить модель автомобиля"); return; }
+        var car = Vehicle.Create(model, player.Position + player.ForwardVector * 5f, player.Heading);
+        if (car == null || !car.Exists()) { _notify("Не удалось создать автомобиль"); return; }
+        if (!_economy.SpendCash(2500m, "Used Blista purchase"))
+        {
+            car.Delete();
+            return;
+        }
+        _s.Transport.OwnedVehicles.Add("blista");
+        _s.Transport.HasRegisteredVehicle = true;
+        _s.Transport.LastVehicleModel = "blista";
+        _s.Transport.LastVehicleX = car.Position.X;
+        _s.Transport.LastVehicleY = car.Position.Y;
+        _s.Transport.LastVehicleZ = car.Position.Z;
+        _s.Transport.LastVehicleHeading = car.Heading;
+        _notify("Покупка оформлена: Blista зарегистрирована на ваше имя");
+    }
+
     public void CallTaxi()
     {
         if (_active) { _notify("Такси уже в пути"); return; }
