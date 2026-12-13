@@ -1,0 +1,17 @@
+{
+  "project": "SHWEZOV RP",
+  "version": "0.1.0-alpha",
+  "language": "ru",
+  "currency": "USD",
+  "startingBank": 500,
+  "startingCash": 1000,
+  "startingDebt": 0,
+  "home": "Paleto Bay",
+  "monthlyRent": 450,
+  "difficulty": "realistic",
+  "autosaveMinutes": 2,
+  "needsTickMinutes": 2,
+  "offlineSimulationMaxHours": 12,
+  "allowCarTheftOnlyWithCareer": true,
+  "performanceProfile": "iPhone11-low-overhead"
+}
