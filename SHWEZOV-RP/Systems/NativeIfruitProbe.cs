@@ -5,9 +5,8 @@ using GTA.Native;
 namespace SHWEZOV.RP.Systems;
 
 /// <summary>
-/// Live, read-only iFruit probe for Legacy b3889. It waits for the phone
-/// state machine to become active before reporting values; startup zeroes
-/// are not treated as a successful compatibility check.
+/// Read-only live diagnostics. Does not assume Legacy phone state values are
+/// identical on VPORT; reports every observed state/Scaleform transition.
 /// </summary>
 public sealed class NativeIfruitProbe
 {
@@ -26,10 +25,12 @@ public sealed class NativeIfruitProbe
 
     private int _lastState = int.MinValue;
     private int _lastSelected = int.MinValue;
+    private int _lastScaleform = int.MinValue;
+    private DateTime _lastReport = DateTime.MinValue;
 
     /// <summary>
-    /// Returns a diagnostic only when the phone enters a useful state or
-    /// the selected app changes. No writes are made to game memory.
+    /// Reports first snapshot, every phone-state/Scaleform transition, and
+    /// periodic snapshots while the phone Scaleform is alive.
     /// </summary>
     public string? Poll()
     {
@@ -40,62 +41,72 @@ public sealed class NativeIfruitProbe
             int selected = Read(SelectedAppGlobal);
             int scaleform = Read(PhoneScaleformHandleGlobal);
 
-            string? report = null;
-            if (state == 6 && _lastState != 6)
-            {
-                report = BuildHomeReport(owner, state, selected, scaleform);
-            }
-            else if ((state == 7 || state == 8) &&
-                     (state != _lastState || selected != _lastSelected))
-            {
-                report = BuildAppReport(owner, state, selected, scaleform);
-            }
+            bool changed = state != _lastState ||
+                           selected != _lastSelected ||
+                           scaleform != _lastScaleform;
+            bool phoneAlive = scaleform != 0 || state != 0;
+            bool refresh = phoneAlive && DateTime.UtcNow >= _lastReport.AddSeconds(1.5);
 
             _lastState = state;
             _lastSelected = selected;
-            return report;
+            _lastScaleform = scaleform;
+
+            if (!changed && !refresh && _lastReport != DateTime.MinValue)
+                return null;
+
+            _lastReport = DateTime.UtcNow;
+            var report = new StringBuilder();
+            report.Append("iFruit probe state=").Append(state)
+                  .Append(" owner=").Append(owner)
+                  .Append(" selected=").Append(selected)
+                  .Append(" sf=").Append(scaleform);
+
+            if (state == 6)
+                AppendHomeSnapshot(report);
+            else if (state == 7 || state == 8)
+                AppendAppSnapshot(report, selected);
+
+            return report.ToString();
         }
         catch (Exception ex)
         {
-            // Avoid repeating a persistent read error every frame.
-            if (_lastState == int.MinValue)
-            {
-                _lastState = -1;
-                return "iFruit live probe unavailable: " + ex.GetType().Name;
-            }
-            return null;
+            if (_lastReport == DateTime.MinValue)
+                _lastReport = DateTime.UtcNow;
+            return "iFruit probe read failed: " + ex.GetType().Name;
         }
     }
 
-    private static string BuildHomeReport(int owner, int state, int selected, int scaleform)
+    private static void AppendHomeSnapshot(StringBuilder report)
     {
-        int page = Read(GridPageGlobal);
-        int highlight = Read(GridSelectionGlobal);
-        int cell = highlight >= 0 && highlight < 9 ? highlight : 0;
-        int map = Read(GridMapBase + 1 + cell);
-        int used = Read(GridUsedBase + 1 + cell);
+        report.Append(" page=").Append(Read(GridPageGlobal))
+              .Append(" highlight=").Append(Read(GridSelectionGlobal));
 
-        var slots = new StringBuilder();
         foreach (int slot in CandidateSlots)
         {
-            int pos = Read(AppField(slot, 4));
-            int appPage = Read(AppField(slot, 11));
-            int icon = Read(AppField(slot, 10));
-            if (slots.Length > 0) slots.Append(' ');
-            slots.Append(slot).Append(':').Append(pos).Append('/').Append(appPage).Append('/').Append(icon);
+            report.Append(" [").Append(slot).Append(':')
+                  .Append(Read(AppField(slot, 4))).Append('/')
+                  .Append(Read(AppField(slot, 11))).Append('/')
+                  .Append(Read(AppField(slot, 10))).Append(']');
         }
 
-        return $"iFruit HOME s{state} own{owner} sf{scaleform} sel{selected} pg{page} hi{highlight} map{map}/u{used} | {slots}";
+        int cell = Read(GridSelectionGlobal);
+        if (cell >= 0 && cell < 9)
+            report.Append(" map=").Append(Read(GridMapBase + 1 + cell))
+                  .Append(" used=").Append(Read(GridUsedBase + 1 + cell));
     }
 
-    private static string BuildAppReport(int owner, int state, int selected, int scaleform)
+    private static void AppendAppSnapshot(StringBuilder report, int selected)
     {
         int flags = Read(CellphoneFlagsGlobal);
-        int slot = Array.IndexOf(CandidateSlots, selected) >= 0 ? selected : -1;
-        string row = slot < 0
-            ? "row=not-addon"
-            : $"row={slot}:pos={Read(AppField(slot, 4))},page={Read(AppField(slot, 11))},icon={Read(AppField(slot, 10))},hash={Read(AppField(slot, 9))}";
-        return $"iFruit APP s={state} own={owner} sf={scaleform} selected={selected} load23={((flags >> 23) & 1)} {row}";
+        report.Append(" load23=").Append((flags >> 23) & 1);
+        if (Array.IndexOf(CandidateSlots, selected) >= 0)
+        {
+            report.Append(" row=").Append(selected)
+                  .Append(" pos=").Append(Read(AppField(selected, 4)))
+                  .Append(" page=").Append(Read(AppField(selected, 11)))
+                  .Append(" icon=").Append(Read(AppField(selected, 10)))
+                  .Append(" hash=").Append(Read(AppField(selected, 9)));
+        }
     }
 
     private static int AppField(int slot, int offset) => AppTableBase + 1 + slot * AppStride + offset;
