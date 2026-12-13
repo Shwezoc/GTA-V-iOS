@@ -5,10 +5,15 @@ using SHWEZOV.RP.Systems;
 
 namespace SHWEZOV.RP.UI;
 
+// Kept as the RP page contract while pages are migrated into native iFruit.
+public enum PhonePage
+{
+    Bank, Character, Contacts, Messages, Transport, Housing, Jobs, Gps, Social, Police, Crime, Life, Settings
+}
+
 /// <summary>
-/// HUD-only renderer. The player's phone is deliberately left to GTA V:
-/// this class must never intercept Control.Phone or draw a replacement device.
-/// RP phone pages will be hosted by the native iFruit Scaleform integration.
+/// HUD-only renderer. GTA V owns the real iFruit phone: opening, animation,
+/// screen rendering and dismissal are never intercepted or replaced here.
 /// </summary>
 public sealed class UiRenderer
 {
@@ -16,13 +21,13 @@ public sealed class UiRenderer
 
     public UiRenderer(RPState state) => _s = state;
 
-    /// <summary>
-    /// Reserved for lightweight HUD updates. Do not bind Control.Phone here:
-    /// GTA's own cellphone controller owns opening, animation and dismissal.
-    /// </summary>
+    // Compatibility overload for Runtime while the native iFruit app host is
+    // being implemented. The callbacks are intentionally not used by a fake UI.
+    public UiRenderer(RPState state, Action<PhonePage, int> activate, Action save) => _s = state;
+
     public void Tick()
     {
-        // Intentionally empty. Native iFruit integration is a separate module.
+        // Native iFruit registration/update will be driven by its own adapter.
     }
 
     public void DrawHud(string notification)
@@ -36,7 +41,6 @@ public sealed class UiRenderer
         Text($"BANK {EconomySystem.Money(_s.Economy.Bank)}", 0.795f, 0.132f, 0.22f, 190, 200, 215);
         Text($"HP {_s.Life.Health}  FOOD {_s.Life.Hunger}  WATER {_s.Life.Thirst}  ENERGY {_s.Life.Energy}",
              0.795f, 0.157f, 0.145f, 170, 185, 195);
-
         if (!string.IsNullOrEmpty(notification))
         {
             Rect(0.5f, 0.925f, 0.46f, 0.042f, 8, 10, 15, 220);
