@@ -28,7 +28,9 @@ public sealed class Runtime
 
     public Runtime()
     {
+        FileLogger.Info("BOOT", "Runtime constructor entered");
         _s = _save.Load();
+        FileLogger.Info("SAVE", "Player state loaded; profileCreated=" + _s.Character.CharacterCreated);
         _economy = new EconomySystem(_s, Notify);
         _jobs = new JobSystem(_s, _economy, Notify);
         _life = new LifeHousingSystem(_s, _economy, Notify);
@@ -39,13 +41,18 @@ public sealed class Runtime
         _ui = new UiRenderer(_s, Activate, Save);
         ApplyOfflineSummary();
         Notify(_s.Character.CharacterCreated ? "SHWEZOV RP Alpha — системы загружены" : "Создайте персонажа через SHWEZOV в iFruit");
+        FileLogger.Info("BOOT", "Runtime initialized; iFruit adapter constructed");
     }
 
     public void Tick()
     {
         _ui.Tick();
         string? phoneDiagnostic = _ifruitProbe.Poll();
-        if (!string.IsNullOrEmpty(phoneDiagnostic)) Notify(phoneDiagnostic);
+        if (!string.IsNullOrEmpty(phoneDiagnostic))
+        {
+            FileLogger.Info("IFRUIT-PROBE", phoneDiagnostic);
+            Notify(phoneDiagnostic);
+        }
 
         _jobs.Tick(); _life.Tick(); _crime.Tick(); _social.Tick(); _character.Tick(); _transport.Tick();
         EnforceVehicleRules();
@@ -151,12 +158,17 @@ public sealed class Runtime
 
     private void Notify(string message)
     {
+        FileLogger.Info("NOTIFY", message);
         _notification = message; _notificationUntil = DateTime.UtcNow.AddSeconds(4);
         _s.Notifications.Insert(0, message); if (_s.Notifications.Count > 30) _s.Notifications.RemoveAt(30);
     }
     private void Save()
     {
         try { _save.Save(_s); Notify("SHWEZOV: сохранено"); }
-        catch (Exception ex) { Notify("Ошибка сохранения: " + ex.GetType().Name); }
+        catch (Exception ex)
+        {
+            FileLogger.Error("SAVE", "Failed to save player state", ex);
+            Notify("Ошибка сохранения: " + ex.GetType().Name);
+        }
     }
 }
