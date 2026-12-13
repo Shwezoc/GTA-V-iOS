@@ -18,17 +18,17 @@ public enum PhonePage
 public sealed class UiRenderer
 {
     private readonly RPState _s;
+    private readonly NativeIfruitAppHost? _phone;
 
     public UiRenderer(RPState state) => _s = state;
 
-    // Compatibility overload for Runtime while the native iFruit app host is
-    // being implemented. The callbacks are intentionally not used by a fake UI.
-    public UiRenderer(RPState state, Action<PhonePage, int> activate, Action save) => _s = state;
-
-    public void Tick()
+    public UiRenderer(RPState state, Action<PhonePage, int> activate, Action save)
     {
-        // Native iFruit registration/update will be driven by its own adapter.
+        _s = state;
+        _phone = new NativeIfruitAppHost(state, activate, save);
     }
+
+    public void Tick() => _phone?.Tick();
 
     public void DrawHud(string notification)
     {
