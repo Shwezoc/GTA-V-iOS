@@ -5,8 +5,8 @@ using GTA.Native;
 namespace SHWEZOV.RP.Systems;
 
 /// <summary>
-/// Read-only live diagnostics. Does not assume Legacy phone state values are
-/// identical on VPORT; reports every observed state/Scaleform transition.
+/// Read-only VPORT diagnostics. Dumps raw phone globals, candidate app rows,
+/// and the complete 3x3 home-grid map to the root log every two seconds.
 /// </summary>
 public sealed class NativeIfruitProbe
 {
@@ -28,10 +28,6 @@ public sealed class NativeIfruitProbe
     private int _lastScaleform = int.MinValue;
     private DateTime _lastReport = DateTime.MinValue;
 
-    /// <summary>
-    /// Reports first snapshot, every phone-state/Scaleform transition, and
-    /// periodic snapshots while the phone Scaleform is alive.
-    /// </summary>
     public string? Poll()
     {
         try
@@ -44,68 +40,49 @@ public sealed class NativeIfruitProbe
             bool changed = state != _lastState ||
                            selected != _lastSelected ||
                            scaleform != _lastScaleform;
-            bool phoneAlive = scaleform != 0 || state != 0;
-            bool refresh = phoneAlive && DateTime.UtcNow >= _lastReport.AddSeconds(1.5);
+            bool refresh = DateTime.UtcNow >= _lastReport.AddSeconds(2);
 
             _lastState = state;
             _lastSelected = selected;
             _lastScaleform = scaleform;
-
             if (!changed && !refresh && _lastReport != DateTime.MinValue)
                 return null;
 
             _lastReport = DateTime.UtcNow;
-            var report = new StringBuilder();
-            report.Append("iFruit probe state=").Append(state)
-                  .Append(" owner=").Append(owner)
+            var report = new StringBuilder(1200);
+            report.Append("owner=").Append(owner)
+                  .Append(" state=").Append(state)
                   .Append(" selected=").Append(selected)
-                  .Append(" sf=").Append(scaleform);
+                  .Append(" scaleform=").Append(scaleform)
+                  .Append(" flags=").Append(Read(CellphoneFlagsGlobal))
+                  .Append(" page=").Append(Read(GridPageGlobal))
+                  .Append(" highlight=").Append(Read(GridSelectionGlobal));
 
-            if (state == 6)
-                AppendHomeSnapshot(report);
-            else if (state == 7 || state == 8)
-                AppendAppSnapshot(report, selected);
+            report.Append(" | APP_ROWS");
+            foreach (int slot in CandidateSlots)
+            {
+                report.Append(" slot").Append(slot).Append("=[");
+                for (int field = 0; field < AppStride; field++)
+                {
+                    if (field > 0) report.Append(',');
+                    report.Append(Read(AppField(slot, field)));
+                }
+                report.Append(']');
+            }
+
+            report.Append(" | GRID");
+            for (int cell = 0; cell < 9; cell++)
+            {
+                report.Append(" c").Append(cell).Append('=')
+                      .Append(Read(GridMapBase + 1 + cell)).Append('/')
+                      .Append(Read(GridUsedBase + 1 + cell));
+            }
 
             return report.ToString();
         }
         catch (Exception ex)
         {
-            if (_lastReport == DateTime.MinValue)
-                _lastReport = DateTime.UtcNow;
-            return "iFruit probe read failed: " + ex.GetType().Name;
-        }
-    }
-
-    private static void AppendHomeSnapshot(StringBuilder report)
-    {
-        report.Append(" page=").Append(Read(GridPageGlobal))
-              .Append(" highlight=").Append(Read(GridSelectionGlobal));
-
-        foreach (int slot in CandidateSlots)
-        {
-            report.Append(" [").Append(slot).Append(':')
-                  .Append(Read(AppField(slot, 4))).Append('/')
-                  .Append(Read(AppField(slot, 11))).Append('/')
-                  .Append(Read(AppField(slot, 10))).Append(']');
-        }
-
-        int cell = Read(GridSelectionGlobal);
-        if (cell >= 0 && cell < 9)
-            report.Append(" map=").Append(Read(GridMapBase + 1 + cell))
-                  .Append(" used=").Append(Read(GridUsedBase + 1 + cell));
-    }
-
-    private static void AppendAppSnapshot(StringBuilder report, int selected)
-    {
-        int flags = Read(CellphoneFlagsGlobal);
-        report.Append(" load23=").Append((flags >> 23) & 1);
-        if (Array.IndexOf(CandidateSlots, selected) >= 0)
-        {
-            report.Append(" row=").Append(selected)
-                  .Append(" pos=").Append(Read(AppField(selected, 4)))
-                  .Append(" page=").Append(Read(AppField(selected, 11)))
-                  .Append(" icon=").Append(Read(AppField(selected, 10)))
-                  .Append(" hash=").Append(Read(AppField(selected, 9)));
+            return "READ-ERROR " + ex.GetType().FullName + ": " + ex.Message;
         }
     }
 
