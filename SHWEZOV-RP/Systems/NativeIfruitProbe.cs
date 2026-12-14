@@ -6,8 +6,8 @@ using GTA.Native;
 namespace SHWEZOV.RP.Systems;
 
 /// <summary>
-/// Read-only VPORT diagnostics. Dumps raw phone globals, candidate app rows,
-/// and the complete 3x3 home-grid map to the root log every two seconds.
+/// Read-only VPORT diagnostics. Tracks differential changes in candidate phone
+/// globals after INPUT_PHONE, alongside periodic state and app-table snapshots.
 /// </summary>
 public sealed class NativeIfruitProbe
 {
@@ -41,6 +41,10 @@ public sealed class NativeIfruitProbe
             int state = Read(PhoneStateGlobal);
             int selected = Read(SelectedAppGlobal);
             int scaleform = Read(PhoneScaleformHandleGlobal);
+
+            // Capture the initial (normally phone-closed) baseline before the user opens iFruit.
+            if (_previousRawSnapshot == null)
+                CaptureRawDifferences();
 
             bool phonePressed =
                 Function.Call<bool>(Hash.IS_CONTROL_JUST_PRESSED, 0, PhoneControl) ||
