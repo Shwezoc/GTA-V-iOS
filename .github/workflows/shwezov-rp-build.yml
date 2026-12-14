@@ -2,7 +2,7 @@ name: SHWEZOV RP Build
 
 on:
   push:
-    branches: [shwezov-rp, shwezov-rp-diagnostic-v1.1]
+    branches: [shwezov-rp, shwezov-rp-diagnostic-v1.1, shwezov-phone-ios16-v1]
     tags: [shwezov-rp-v*]
   workflow_dispatch:
 
@@ -42,6 +42,6 @@ jobs:
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SHWEZOV-RP-v1.1-DIAGNOSTIC
+          name: SHWEZOV-RP-iOS16-PHONE
           path: SHWEZOV-RP-Alpha-Diagnostic.zip
           if-no-files-found: error
