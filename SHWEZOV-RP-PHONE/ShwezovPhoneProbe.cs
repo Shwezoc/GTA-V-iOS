@@ -711,7 +711,7 @@ namespace SHWEZOV.RP.Phone
                 _recoveryPhase = 2;
                 if (_recoverySearchBlip != 0)
                 {
-                    Function.Call((Hash)0x86A652570E5F25DD, ref _recoverySearchBlip);
+                    Function.Call((Hash)0x86A652570E5F25DD, _recoverySearchBlip);
                     _recoverySearchBlip = 0;
                 }
                 Function.Call(Hash.SET_NEW_WAYPOINT, _recoveryDropX, _recoveryDropY);
@@ -750,11 +750,11 @@ namespace SHWEZOV.RP.Phone
         {
             if (_recoverySearchBlip != 0)
             {
-                Function.Call((Hash)0x86A652570E5F25DD, ref _recoverySearchBlip);
+                Function.Call((Hash)0x86A652570E5F25DD, _recoverySearchBlip);
                 _recoverySearchBlip = 0;
             }
             if (_recoveryVehicle != 0 && Function.Call<bool>((Hash)0x7239B21A38F536BA, _recoveryVehicle))
-                Function.Call((Hash)0xB736A491E64A32CF, ref _recoveryVehicle);
+                Function.Call((Hash)0xB736A491E64A32CF, _recoveryVehicle);
             _recoveryVehicle = 0; _recoveryPreparing = false; _recoveryActive = false; _recoveryPhase = 0;
             Notify(reason);
         }
