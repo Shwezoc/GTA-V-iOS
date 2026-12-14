@@ -1,0 +1,46 @@
+name: NE RP phone mod build
+
+on:
+  pull_request:
+    branches:
+      - feature/shwezov-rp-phone-ift
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout NE RP source
+        uses: actions/checkout@v4
+      - name: Set up MSBuild
+        uses: microsoft/setup-msbuild@v2
+      - name: Fetch iFruit Jailbreak dependency
+        shell: pwsh
+        run: |
+          git clone --depth 1 https://github.com/sruckstar/iFruitJailbreak.git vendor/iFruitJailbreak
+          New-Item -ItemType Directory -Force "vendor/iFruitJailbreak/SHDN 3.6.0" | Out-Null
+          Copy-Item "ScriptHookVDotNet3.dll" "vendor/iFruitJailbreak/SHDN 3.6.0/ScriptHookVDotNet3.dll"
+      - name: Build iFruit Jailbreak
+        shell: pwsh
+        run: msbuild "vendor/iFruitJailbreak/iFruit Jailbreak.sln" /m /p:Configuration=Release /p:Platform=AnyCPU /verbosity:minimal
+      - name: Build NE RP
+        shell: pwsh
+        run: |
+          msbuild "SHWEZOV-RP-PHONE/SHWEZOV-RP-PHONE.csproj" /m /p:Configuration=Release /p:Platform=AnyCPU /verbosity:minimal
+          if (!(Test-Path "SHWEZOV-RP-PHONE/bin/Release/NE-RP.dll")) { throw "NE-RP.dll was not produced" }
+      - name: Package mod
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist/scripts | Out-Null
+          Copy-Item "SHWEZOV-RP-PHONE/bin/Release/NE-RP.dll" "dist/scripts/NE-RP.dll"
+          Copy-Item "SHWEZOV-RP-PHONE/README.md" "dist/README.txt"
+      - name: Upload NE RP mod
+        uses: actions/upload-artifact@v4
+        with:
+          name: NE-RP-phone-mod
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
