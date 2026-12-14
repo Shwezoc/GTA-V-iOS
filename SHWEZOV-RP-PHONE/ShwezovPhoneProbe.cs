@@ -45,7 +45,7 @@ namespace SHWEZOV.RP.Phone
                 };
 
                 if (selected >= 0 && selected < messages.Length)
-                    GTA.UI.Screen.ShowSubtitle(messages[selected], 2500);
+                    GTA.UI.Screen.ShowSubtitle(messages[selected]);
             }
         }
 
@@ -56,7 +56,7 @@ namespace SHWEZOV.RP.Phone
                 if (!appHome.Supported)
                 {
                     Log("UNSUPPORTED: appHome has no global-index mapping for this game version.");
-                    GTA.UI.Screen.ShowSubtitle("SHWEZOV PHONE: this game build is not mapped.", 5000);
+                    GTA.UI.Screen.ShowSubtitle("SHWEZOV PHONE: this game build is not mapped.");
                     return;
                 }
 
@@ -64,7 +64,7 @@ namespace SHWEZOV.RP.Phone
                 if (globalPointer == IntPtr.Zero)
                 {
                     Log("UNSUPPORTED: ScriptHook global pointer 9509 returned NULL; refusing to write phone globals.");
-                    GTA.UI.Screen.ShowSubtitle("SHWEZOV PHONE: global memory API unavailable.", 5000);
+                    GTA.UI.Screen.ShowSubtitle("SHWEZOV PHONE: global memory API unavailable.");
                     return;
                 }
 
@@ -77,18 +77,18 @@ namespace SHWEZOV.RP.Phone
                 }
 
                 _app.Menu.AddItem("Phone status", PhoneIcon.Bawsaq);
-                _app.Menu.AddItem("Contacts / calls", PhoneIcon.Michael);
+                _app.Menu.AddItem("Contacts / calls", PhoneIcon.Call);
                 _app.Menu.AddItem("Bank / transactions", PhoneIcon.Save);
                 _app.Menu.AddItem("Police / dispatch", PhoneIcon.Sniper);
                 _app.Menu.SetSoftKey(3, SoftKey.Back);
 
                 Log("REGISTERED: SHWEZOV RP app registered with four menu rows.");
-                GTA.UI.Screen.ShowSubtitle("SHWEZOV RP phone app registered.", 3500);
+                GTA.UI.Screen.ShowSubtitle("SHWEZOV RP phone app registered.");
             }
             catch (Exception ex)
             {
                 Log("EXCEPTION: " + ex);
-                GTA.UI.Screen.ShowSubtitle("SHWEZOV PHONE: see SHWEZOV-RP-PHONE.log", 5000);
+                GTA.UI.Screen.ShowSubtitle("SHWEZOV PHONE: see SHWEZOV-RP-PHONE.log");
             }
         }
 
