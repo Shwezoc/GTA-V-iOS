@@ -966,7 +966,8 @@ namespace SHWEZOV.RP.Phone
                 ShowInventory();
                 Notify("You ate a meal.");
             }
-            else if (index == 6)
+            else if (index == 6) Notify("Hunger " + _hunger + ", thirst " + _thirst + ", energy " + _energy + ".");
+            else if (index == 7)
             {
                 int nearest = FindNearestStore();
                 if (nearest >= 0)
