@@ -444,7 +444,7 @@ namespace SHWEZOV.RP.Phone
                 if (vehicle == 0) { Notify("Enter a vehicle first."); return; }
                 if (Game.Player.Money < 250) { Notify("Refuelling costs $250."); return; }
                 Game.Player.Money -= 250;
-                Function.Call(Hash.SET_VEHICLE_FUEL_LEVEL, vehicle, 100.0f);
+                Function.Call((Hash)0xBA970511, vehicle, 100.0f);
                 _lastTransaction = "Refuel service $250";
                 SaveData();
                 Notify("Fuel service completed.");
