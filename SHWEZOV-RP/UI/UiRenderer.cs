@@ -5,32 +5,29 @@ using SHWEZOV.RP.Systems;
 
 namespace SHWEZOV.RP.UI;
 
-// Kept as the RP page contract while pages are migrated into native iFruit.
 public enum PhonePage
 {
     Bank, Character, Contacts, Messages, Transport, Housing, Jobs, Gps, Social, Police, Crime, Life, Settings
 }
 
 /// <summary>
-/// HUD-only renderer. GTA V owns the real iFruit phone: opening, animation,
-/// screen rendering and dismissal are never intercepted or replaced here.
+/// HUD renderer and independent SHWEZOV iOS 16 phone shell.
+/// The shell draws its own interface and does not depend on the stock iFruit Scaleform.
 /// </summary>
 public sealed class UiRenderer
 {
     private readonly RPState _s;
-    private readonly NativeIfruitAppHost? _phone;
-
-    public UiRenderer(RPState state) => _s = state;
+    private readonly ShwezovPhoneShell _phone;
 
     public UiRenderer(RPState state, Action<PhonePage, int> activate, Action save)
     {
         _s = state;
-        _phone = new NativeIfruitAppHost(state, activate, save);
+        _phone = new ShwezovPhoneShell(state, activate, save);
     }
 
-    public void Tick() => _phone?.Tick();
+    public void Tick() => _phone.Tick();
 
-    public void Shutdown() => _phone?.Shutdown();
+    public void Shutdown() => _phone.Shutdown();
 
     public void DrawHud(string notification)
     {
