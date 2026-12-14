@@ -161,7 +161,7 @@ namespace SHWEZOV.RP.Phone
                 RemoveLegacyRpContacts();
                 ShowHome();
                 Log("REGISTERED: SHWEZOV RP app. No native contacts, SMS or calls are injected.");
-                GTA.UI.Screen.ShowSubtitle("NE RP loaded.");
+                GTA.UI.Screen.ShowSubtitle("Швецов RP загружен.");
             }
             catch (Exception ex)
             {
@@ -260,36 +260,36 @@ namespace SHWEZOV.RP.Phone
         private void ShowHome()
         {
             if (!_characterCreated) { ShowWelcome(); return; }
-            ResetMenu(Screen.Home, "NE RP");
-            _app.Menu.AddItem("Character profile", PhoneIcon.Profile);
-            _app.Menu.AddItem("Wallet & bank", PhoneIcon.Bawsaq);
-            _app.Menu.AddItem("Documents", PhoneIcon.Checklist);
-            _app.Menu.AddItem("Employment", PhoneIcon.SideTasks);
-            _app.Menu.AddItem("Housing", PhoneIcon.Location);
-            _app.Menu.AddItem("Garage & transport", PhoneIcon.Gang);
-            _app.Menu.AddItem("Inventory & needs", PhoneIcon.Attachment);
-            _app.Menu.AddItem("Contacts & messages", PhoneIcon.TextMessage);
-            _app.Menu.AddItem("City services", PhoneIcon.Call);
-            _app.Menu.AddItem("Settings", PhoneIcon.Settings2);
-            _app.Menu.AddItem("Crime & gangs", PhoneIcon.Gang);
-            _app.Menu.AddItem("Relationships", PhoneIcon.Profile);
-            _app.Menu.AddItem("24/7 grocery stores", PhoneIcon.Bawsaq);
+            ResetMenu(Screen.Home, "ШВЕЦОВ RP");
+            _app.Menu.AddItem("Профиль персонажа", PhoneIcon.Profile);
+            _app.Menu.AddItem("Кошелёк и банк", PhoneIcon.Bawsaq);
+            _app.Menu.AddItem("Документы", PhoneIcon.Checklist);
+            _app.Menu.AddItem("Работа", PhoneIcon.SideTasks);
+            _app.Menu.AddItem("Жильё", PhoneIcon.Location);
+            _app.Menu.AddItem("Гараж и транспорт", PhoneIcon.Gang);
+            _app.Menu.AddItem("Инвентарь и потребности", PhoneIcon.Attachment);
+            _app.Menu.AddItem("Связь и контакты", PhoneIcon.TextMessage);
+            _app.Menu.AddItem("Городские службы", PhoneIcon.Call);
+            _app.Menu.AddItem("Настройки", PhoneIcon.Settings2);
+            _app.Menu.AddItem("Преступность и банды", PhoneIcon.Gang);
+            _app.Menu.AddItem("Отношения", PhoneIcon.Profile);
+            _app.Menu.AddItem("Магазины 24/7", PhoneIcon.Bawsaq);
             FinishMenu();
         }
 
         private void ShowWelcome()
         {
             ResetMenu(Screen.Welcome, "SHWEZOV RP");
-            _app.Menu.AddItem("Create new character", PhoneIcon.Profile);
-            _app.Menu.AddItem("Roleplay world / offline mode", PhoneIcon.Multiplayer);
-            _app.Menu.AddItem("Your character is saved locally", PhoneIcon.Save);
+            _app.Menu.AddItem("Создать персонажа", PhoneIcon.Profile);
+            _app.Menu.AddItem("Ролевой мир / офлайн", PhoneIcon.Multiplayer);
+            _app.Menu.AddItem("Персонаж сохраняется на устройстве", PhoneIcon.Save);
             FinishMenu();
         }
 
         private void HandleWelcome(int index)
         {
             if (index == 0) ShowCreator();
-            else Notify("Create your identity first. Your progress will be saved on this device.");
+            else Notify("Сначала создай персонажа. Прогресс будет храниться на этом устройстве.");
         }
 
         private void ShowCreator()
@@ -298,8 +298,8 @@ namespace SHWEZOV.RP.Phone
             _app.Menu.AddItem("Имя: " + _firstName, PhoneIcon.Profile);
             _app.Menu.AddItem("Фамилия: " + _lastName, PhoneIcon.Profile);
             _app.Menu.AddItem("Возраст: " + _age, PhoneIcon.Calendar);
-            _app.Menu.AddItem("Пол: " + _gender, PhoneIcon.Profile);
-            _app.Menu.AddItem("Гражданство: " + _nationality, PhoneIcon.Checklist);
+            _app.Menu.AddItem("Пол: " + (_gender == "Male" ? "Мужчина" : "Женщина"), PhoneIcon.Profile);
+            _app.Menu.AddItem("Гражданство: " + (_nationality == "American" ? "США" : (_nationality == "Canadian" ? "Канада" : (_nationality == "Mexican" ? "Мексика" : "Великобритания"))), PhoneIcon.Checklist);
             _app.Menu.AddItem("Тон и тип внешности: " + (_appearancePreset + 1) + " / 5", PhoneIcon.Attachment);
             _app.Menu.AddItem("Причёска: " + (_hairStyle + 1), PhoneIcon.Profile);
             _app.Menu.AddItem("Цвет волос: " + (_hairColor + 1), PhoneIcon.Profile);
@@ -426,13 +426,13 @@ namespace SHWEZOV.RP.Phone
             }
 
             _lastModelAttempt = Game.GameTime;
-            if (!_modelRequested)
+            if (!Function.Call<bool>((Hash)0x98A4EB5D89A0C952, model))
             {
                 Function.Call((Hash)0x963D27A58DF860AC, model);
+                if (!_modelRequested) Log("CHARACTER: requesting freemode model " + _gender);
                 _modelRequested = true;
-                Log("CHARACTER: requesting freemode model " + _gender);
+                return;
             }
-            if (!Function.Call<bool>((Hash)0x98A4EB5D89A0C952, model)) return;
 
             Function.Call((Hash)0x00A1CADD00108836, Game.Player.Handle, model);
             int ped = Function.Call<int>((Hash)0xD80958FC74E988A6);
@@ -504,7 +504,7 @@ namespace SHWEZOV.RP.Phone
             ResetMenu(Screen.Passport, "ПАСПОРТ САН-АНДРЕАС");
             _app.Menu.AddItem("ШТАТ САН-АНДРЕАС", PhoneIcon.Profile);
             _app.Menu.AddItem("ФИО: " + _characterName, PhoneIcon.Profile);
-            _app.Menu.AddItem("Возраст: " + _age + "  |  " + _gender, PhoneIcon.Calendar);
+            _app.Menu.AddItem("Возраст: " + _age + "  |  " + (_gender == "Male" ? "Мужчина" : "Женщина"), PhoneIcon.Calendar);
             _app.Menu.AddItem("Гражданство: " + _nationality, PhoneIcon.Checklist);
             _app.Menu.AddItem("Номер гражданина: NE-" + _citizenId.ToString("000000"), PhoneIcon.Checklist);
             _app.Menu.AddItem("Адрес: Сэнди-Шорс, округ Блейн", PhoneIcon.Location);
@@ -765,7 +765,7 @@ namespace SHWEZOV.RP.Phone
                     Function.Call((Hash)0x03D7FB09E75D6B7E, _recoverySearchBlip, 5);
                 Function.Call(Hash.SET_NEW_WAYPOINT, _recoverySearchX, _recoverySearchY);
                 _recoveryPreparing = false; _recoveryActive = true; _recoveryPhase = 1;
-                Log("RECOVERY: parked target created: " + _recoveryModelName + " at search area.");
+                Log("ПЕРЕГОН: целевой автомобиль размещён: " + _recoveryModelName + " в районе поиска.");
                 Notify("Целевой автомобиль припаркован и пуст. Найди " + _recoveryDisplayName + " в отмеченном районе поиска.");
                 return;
             }
@@ -801,7 +801,7 @@ namespace SHWEZOV.RP.Phone
                     Game.Player.Money += _recoveryPayout;
                     _experience += 40;
                     if (_experience >= 100) { _experience -= 100; _level++; }
-                    _lastTransaction = "Vehicle recovery: " + _recoveryDisplayName + " +$" + _recoveryPayout;
+                    _lastTransaction = "Перегон автомобиля: " + _recoveryDisplayName + " +$" + _recoveryPayout;
                     _recoveryActive = false; _recoveryPhase = 0;
                     SaveData();
                     Notify("Автомобиль доставлен. Выплата: +$" + _recoveryPayout + " и +40 опыта.");
@@ -1124,7 +1124,7 @@ namespace SHWEZOV.RP.Phone
             _app.Menu.AddItem("Порции еды: " + _food, PhoneIcon.Bawsaq);
             _app.Menu.AddItem("Выпить воду", PhoneIcon.Ticked);
             _app.Menu.AddItem("Поесть", PhoneIcon.Ticked);
-            _app.Menu.AddItem("Голод " + _hunger + "  Жажда " + _thirst + "  Energy " + _energy, PhoneIcon.Profile);
+            _app.Menu.AddItem("Голод " + _hunger + "  Жажда " + _thirst + "  Энергия " + _energy, PhoneIcon.Profile);
             _app.Menu.AddItem("Найти ближайший магазин 24/7", PhoneIcon.Bawsaq);
             FinishMenu();
         }
@@ -1234,7 +1234,7 @@ namespace SHWEZOV.RP.Phone
             {
                 _selectedStore = index;
                 Function.Call(Hash.SET_NEW_WAYPOINT, StoreX[index], StoreY[index]);
-                Notify(StoreNames[index] + " marked on GPS.");
+                Notify(StoreNames[index] + " отмечен на GPS.");
                 return;
             }
             if (index == StoreNames.Length)
@@ -1284,7 +1284,7 @@ namespace SHWEZOV.RP.Phone
                 else if (index == 2) _chips++;
                 else if (index == 3) _soda++;
                 else _coffee++;
-                _lastTransaction = "24/7 purchase $" + prices[index];
+                _lastTransaction = "Покупка в магазине 24/7 — $" + prices[index];
                 SaveData();
                 ShowShop();
                 Notify("Покупка завершена. Товар добавлен в инвентарь.");
@@ -1386,7 +1386,7 @@ namespace SHWEZOV.RP.Phone
         {
             ResetMenu(Screen.Settings, "НАСТРОЙКИ ШВЕЦОВ RP");
             _app.Menu.AddItem("Интерфейс: " + (_hudEnabled ? "ON" : "ВЫКЛ"), PhoneIcon.Settings1);
-            _app.Menu.AddItem("Character name: " + _characterName, PhoneIcon.Profile);
+            _app.Menu.AddItem("Имя персонажа: " + _characterName, PhoneIcon.Profile);
             _app.Menu.AddItem("Сохранить профиль", PhoneIcon.Save);
             _app.Menu.AddItem("Восстановить потребности до 100", PhoneIcon.Ticked);
             _app.Menu.AddItem("Выйти из Швецов RP на главный экран телефона", PhoneIcon.Save);
@@ -1484,7 +1484,7 @@ namespace SHWEZOV.RP.Phone
         {
             if (index >= 1 && index <= 3)
             {
-                _gang = index == 1 ? "Grove Street Families" : (index == 2 ? "Ballas" : "Los Santos Vagos");
+                _gang = index == 1 ? "Семья Гроув-стрит" : (index == 2 ? "Баллас" : "Вагос");
                 SaveData();
                 ShowCrime();
                 Notify("Ты вступил в банду: " + _gang + ".");
@@ -1579,14 +1579,14 @@ namespace SHWEZOV.RP.Phone
                     {
                         Game.Player.Money -= 250;
                         _rentPaidDay = today;
-                        _lastTransaction = "Daily room rent $250";
+                        _lastTransaction = "Ежедневная аренда комнаты $250";
                         SaveData();
-                        Notify("Daily rent paid: $250.");
+                        Notify("Ежедневная аренда оплачена: $250.");
                     }
                     else
                     {
                         _hasRoom = false;
-                        Notify("Room rental expired: insufficient funds.");
+                        Notify("Срок аренды истёк: недостаточно средств.");
                         SaveData();
                     }
                 }
