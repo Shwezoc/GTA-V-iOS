@@ -41,7 +41,7 @@ Target: GTA V Legacy 1.0.3889.0 / VPORT, ScriptHookVDotNet 3.x, iFruit Jailbreak
 ## First launch and character identity
 
 - Opening NE RP with no saved character starts the character-creation flow inside the native iFruit app.
-- The player enters first name and surname, selects age, gender and nationality, then receives a persistent San Andreas state ID/passport.
+- The player enters first name and surname, selects age, gender, nationality and one of five appearance presets (freemode model, hair/clothing variation and eye/hair tint), then receives a persistent San Andreas state ID/passport.
 - Initial profile: **$1,000 cash**, **$500 Maze Bank balance**, rented room in **Sandy Shores (Blaine County)**, no owned vehicle and no driving licence.
 - The character uses the GTA Online freemode male/female base model. The saved profile includes identity, finances, housing, progression and last position; the mod restores the profile on later launches.
 - The room costs $250 per in-game day. Taxi dispatch remains the original GTA phone service and is not replaced by NE RP.
