@@ -195,6 +195,17 @@ namespace SHWEZOV.RP.Phone
 
         private void HandleBank(int index)
         {
+            if (index == 0)
+            {
+                Notify("NE Bank balance: $" + _bankBalance.ToString("N0", CultureInfo.InvariantCulture));
+                return;
+            }
+            if (index == 5)
+            {
+                Notify("Last transaction: " + _lastTransaction);
+                return;
+            }
+
             int amount = (index == 1 || index == 2) ? 500 : 5000;
             if (index == 1 || index == 3)
             {
