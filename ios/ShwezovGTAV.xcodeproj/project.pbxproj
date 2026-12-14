@@ -25,6 +25,7 @@
     A00000000000000000000013,
     A00000000000000000000014,
     A00000000000000000000015,
+    A00000000000000000000016,
    );
    sourceTree = "<group>";
   };
@@ -82,6 +83,10 @@
    isa = PBXBuildFile;
    fileRef = A00000000000000000000015;
   };
+  A00000000000000000000035 = {
+   isa = PBXBuildFile;
+   fileRef = A00000000000000000000016;
+  };
   A00000000000000000000033 = {
    isa = PBXBuildFile;
    fileRef = A00000000000000000000014;
@@ -107,6 +112,12 @@
    path = ../engine/src/TouchBridge.cpp;
    sourceTree = "<group>";
   };
+  A00000000000000000000016 = {
+   isa = PBXFileReference;
+   lastKnownFileType = folder;
+   path = Resources/SHWEZOV-PHONE;
+   sourceTree = "<group>";
+  };
   A00000000000000000000040 = {
    isa = PBXSourcesBuildPhase;
    buildActionMask = 2147483647;
@@ -127,7 +138,9 @@
   A00000000000000000000051 = {
    isa = PBXResourcesBuildPhase;
    buildActionMask = 2147483647;
-   files = ();
+   files = (
+    A00000000000000000000035,
+   );
    runOnlyForDeploymentPostprocessing = 0;
   };
   A00000000000000000000005 = {
