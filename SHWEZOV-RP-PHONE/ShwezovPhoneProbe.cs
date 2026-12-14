@@ -37,6 +37,7 @@ namespace SHWEZOV.RP.Phone
         private string _lastService = "No requests";
         private int _dispatchContact = -1;
         private int _dispatchCallEndAt = -1;
+        private bool _dispatchPending;
 
         private static readonly int[,] Destinations = new int[,]
         {
@@ -74,6 +75,11 @@ namespace SHWEZOV.RP.Phone
                 appHome.Update();
                 appContacts.Update();
                 appIncomingCall.Update();
+                if (_dispatchPending && _dispatchContact >= 0 && appIncomingCall.CanStartCall())
+                {
+                    if (appIncomingCall.StartCall(_dispatchContact))
+                        _dispatchPending = false;
+                }
                 if (_dispatchContact >= 0 && appIncomingCall.JustAnswered(_dispatchContact))
                     _dispatchCallEndAt = Game.GameTime + 8000;
                 if (_dispatchCallEndAt >= 0 && Game.GameTime >= _dispatchCallEndAt && appIncomingCall.IsInCall(_dispatchContact))
@@ -827,11 +833,8 @@ namespace SHWEZOV.RP.Phone
             try
             {
                 appTextMessage.Send("NE RP Dispatch: " + message, MessageSender.Multiplayer);
-                if (_dispatchContact >= 0 && appIncomingCall.CanStartCall())
-                {
-                    appIncomingCall.StartCall(_dispatchContact);
-                    _dispatchCallEndAt = -1;
-                }
+                _dispatchPending = _dispatchContact >= 0;
+                _dispatchCallEndAt = -1;
             }
             catch (Exception ex) { Log("DISPATCH-ERROR: " + ex.Message); }
         }
