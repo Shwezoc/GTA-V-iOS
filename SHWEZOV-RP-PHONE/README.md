@@ -1,58 +1,52 @@
-# NE RP — GTA V iOS roleplay mod
+# ШВЕЦОВ RP — GTA V iOS
 
-NE RP is a ScriptHookVDotNet mod for the GTA V iOS/VPORT runtime. It runs inside the existing GTA iFruit phone; it is not an IPA or standalone app.
+Швецов RP — офлайн RP-мод для GTA V iOS/VPORT. Он работает внутри штатного телефона iFruit через ScriptHookVDotNet. Это DLL-мод, не IPA и не отдельное приложение.
 
-## Branding and HUD
+## Что входит в текущую сборку
 
-- App label: **NE RP**.
-- The previous Save tile has been replaced by GTA's supported Multiplayer tile.
-- Minimalist custom HUD is drawn along the bottom edge of the gameplay screen.
-- HUD: in-game date/time, district, cash, bank, health, hunger, thirst, level and wanted level.
-- HUD can be toggled from NE RP Settings.
+- Полностью русифицированные меню и сообщения приложения Швецов RP.
+- Навигация «Назад» остаётся внутри приложения; отдельный пункт настроек закрывает Швецов RP.
+- Создание персонажа: имя, фамилия, возраст, пол, гражданство, выбор стиля одежды, причёски, цвета волос и глаз, 20 параметров черт лица.
+- Модель персонажа: GTA Online freemode, если модель присутствует в сборке; иначе гражданская модель вместо Франклина.
+- Паспорт Сан-Андреас и постоянный ID гражданина.
+- Сохранение личности, внешности, черт лица, денег, банка, опыта, профессии, потребностей, здоровья, брони, розыска, отношений, инвентаря, жилья, положения персонажа и домашнего автомобиля в `scripts/NE-RP.ini`.
+- Экономика: наличные, банковский счёт, грязные деньги, пополнение и снятие, история последней операции, отмывание денег.
+- Работа: курьер, такси, механик, грузовик, автобус, эвакуатор и отдельные контракты на перегон пустых припаркованных машин.
+- Преступность и банды: Гроув-стрит, Баллас, Вагос, нелегальные доставки, грязные деньги и репутация.
+- Жильё: аренда комнаты за $250 в игровой день, покупка стартового дома за $25 000, маркер входа, переход в интерьер и выход обратно.
+- Домашняя парковка: сохранение модели, состояния двигателя и направления автомобиля; выдача сохранённой машины с парковки.
+- Гараж: регистрация текущей машины, водительское удостоверение, ремонт и заправка.
+- Инвентарь: вода, еда, сэндвичи, чипсы, газировка и кофе; покупки в магазинах 24/7.
+- 24 магазина 24/7 с отдельными маркерами на карте.
+- Документы, отношения, потребности и городские службы.
+- Экстренные обращения и вызов механика регистрируются локально в Швецов RP. Мод больше не создаёт системные SMS и входящие звонки, поскольку прежняя реализация могла приводить к сбою.
+- Штатная служба такси GTA не заменяется.
 
-## Systems implemented in this build
+## Телефон и сюжетное содержимое
 
-- Character profile: identity label, level, XP, occupation, health, needs and wanted status.
-- Economy: cash, bank balance, dirty cash, deposits/withdrawals, transaction history and laundering ($500 dirty cash -> $350 bank).
-- Work: delivery driver, taxi driver and mechanic; GPS destinations, distance validation, payouts and XP.
-- Crime/gangs: Grove Street Families, Ballas and Los Santos Vagos affiliation; illegal GPS deliveries, dirty-cash rewards, gang reputation and wanted-level risk.
-- Housing: room rental ($250 per in-game day), starter home purchase ($25,000), residence persistence and home waypoint.
-- Vehicles: current-vehicle registration ($500), driving licence, repair ($500) and refuelling ($250).
-- Inventory and needs: water/food stock, purchases, consumption, hunger/thirst/energy/stress simulation.
-- Documents: citizen ID, licence, vehicle registration and residence status.
-- Contacts: NE RP Dispatch, Bank, Medical and Mechanic contacts in the native GTA phonebook.
-- Messages: character status SMS through the native GTA inbox.
-- City services: emergency/mechanic dispatch notifications, paid medical restoration and police fine payment. Taxi dispatch remains native GTA.
-- Persistence: character, progression, economy, job, crime affiliation, dirty cash, inventory, residence, vehicle registration and HUD settings saved to `scripts/NE-RP.ini`.
-- Runtime log: `scripts/NE-RP.log`.
+Швецов RP больше не добавляет свои контакты в системную телефонную книгу, не отправляет SMS и не создаёт входящие звонки. При запуске удаляются сохранившиеся контакты старой версии Швецов RP, если библиотека iFruit ещё владеет их слотами.
 
-## Technical limits
+Системные контакты, письма и сообщения, которые создаёт сама GTA при загрузке сюжетного режима, находятся вне приложения Швецов RP. Эта сборка не обещает полностью очистить их или отключить все сюжетные скрипты. Скрытие известных сюжетных значков карты — не то же самое, что отключение сюжета.
 
-The app uses GTA's built-in Multiplayer home-screen tile because iFruit Jailbreak only accepts the game's existing home-screen artwork. The app name is NE RP and the old Save tile is no longer used. A bespoke image with literal RP lettering requires a custom Scaleform/texture replacement, beyond the app registration API.
+## Визуальный интерфейс
 
-This is an offline single-player RP layer. Contacts/SMS use native GTA phone systems, but live multiplayer synchronization, server-authoritative identity/economy, dispatch NPCs, taxi/mechanic NPC dispatch, custom property interiors, and persistent NPC schedules are not part of this package. The starter home is represented by a map waypoint, not a custom interior.
+- Нижняя панель HUD с датой, временем, районом, наличными, банком, здоровьем и уровнем розыска.
+- Отдельные цветные индикаторы голода, жажды и энергии.
+- HUD можно включить или выключить в настройках.
+- Приложение использует поддерживаемую иконку iFruit; отдельная фирменная графика потребует замены текстур/Scaleform.
 
-## Install
+## Установка
 
-Copy `scripts/NE-RP.dll` from the archive into `Documents/GTAV/scripts/`. Keep the already-installed `iFruit Jailbreak.dll` and ScriptHookVDotNet dependency in the same scripts folder. Remove the older `SHWEZOV-RP-PHONE.dll` so two copies do not register the same app.
+Скопируй `scripts/NE-RP.dll` в `Documents/GTAV/scripts/`, заменив старую версию. Не удаляй `NE-RP.ini` — в нём сохранён персонаж и весь прогресс. Оставь `iFruit Jailbreak.dll` и ScriptHookVDotNet в папке scripts.
 
-Target: GTA V Legacy 1.0.3889.0 / VPORT, ScriptHookVDotNet 3.x, iFruit Jailbreak.
+Если в папке лежит старый дубликат `SHWEZOV-RP-PHONE.dll`, удали его, чтобы не регистрировались две копии приложения.
 
-## First launch and character identity
+Целевая среда: GTA V Legacy 1.0.3889.0 / VPORT, ScriptHookVDotNet 3.x, iFruit Jailbreak.
 
-- Opening NE RP with no saved character starts the character-creation flow inside the native iFruit app.
-- The player enters first name and surname, selects age, gender, nationality and one of five appearance presets (freemode model, hair/clothing variation and eye/hair tint), then receives a persistent San Andreas state ID/passport.
-- Initial profile: **$1,000 cash**, **$500 Maze Bank balance**, rented room in **Sandy Shores (Blaine County)**, no owned vehicle and no driving licence.
-- The character uses the GTA Online freemode male/female base model. The saved profile includes identity, finances, housing, progression and last position; the mod restores the profile on later launches.
-- The room costs $250 per in-game day. Taxi dispatch remains the original GTA phone service and is not replaced by NE RP.
+## Что ещё не является полноценной системой
 
-## Social relationships
+Это локальный одиночный RP-мод, а не FiveM-сервер. В текущей сборке нет сетевой синхронизации, серверной экономики, полноценных диалогов NPC, расписаний жителей, сложной полицейской системы расследований, полноценных интерьеров всех типов жилья, автосалона с каталогом и детальной системы тюнинга/сохранения всех модификаций машины. Профессии и городские службы пока используют локальные игровые задания и диспетчерские записи, а не полноценные NPC-службы.
 
-- The phone includes a persistent relationship list (up to five named contacts).
-- Each relationship has a trust score. Spending time increases trust; gifts cost $100 and increase trust by 10 points.
-- These are local RP relationship records; they are not yet connected to live NPC dialogue or multiplayer players.
+## Журнал
 
-## Story-mode marker suppression
-
-- NE RP periodically hides known story-character, stranger and mission-only map blip sprites.
-- This is marker suppression only. It does **not** terminate Rockstar story scripts or guarantee that every mission trigger, prompt or story event is disabled. Full story-flow removal requires a deeper runtime/engine-level change and must be validated separately on VPORT.
+Диагностика записывается в `scripts/NE-RP.log`.
