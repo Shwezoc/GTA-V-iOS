@@ -1,37 +1,32 @@
-# SHWEZOV RP PHONE — VPORT compatibility probe
+# NE RP — GTA V iOS phone mod
 
-This is a **GTA V ScriptHookVDotNet mod**, not an IPA or a standalone iOS app.
+NE RP is a ScriptHookVDotNet mod for the GTA V iOS/VPORT runtime. It registers an app inside the stock iFruit phone through iFruit Jailbreak. It is not an IPA or a standalone app.
 
-It uses the open-source [iFruit Jailbreak](https://github.com/sruckstar/iFruitJailbreak) library to register a real app in GTA V's stock iFruit phone and draw the app screen through the phone's Scaleform movie.
+## Current implementation
 
-## What this first build tests
+- Home screen app label: `NE RP`.
+- Four in-phone sections: Character, Bank, Work, City Services.
+- Character overview: identity label, level, XP, job, cash and bank balance.
+- Offline bank ledger: deposits and withdrawals of $500 / $5,000, with balance and last transaction.
+- Work prototype: Delivery Driver, Taxi Driver and Mechanic; timed 2-minute shifts pay $350 and award 25 XP.
+- Local persistence in `scripts/NE-RP.ini`.
+- Runtime log: `scripts/NE-RP.log`.
 
-- VPORT's SHVDN host can load the iFruit Jailbreak library.
-- SHVDN's `GlobalVariable.Get(9509).MemoryAddress` exposes the app-table global.
-- The phone app can register on GTA V Legacy build b3889 / Online 1.73.
-- The app screen and four rows can be navigated with the phone's existing controls.
+## Important scope
 
-This is deliberately a compatibility probe, not the finished RP phone. It does not claim that all RP backends are implemented.
+This is the first playable offline foundation, not a finished multiplayer RP server. The city-service entries currently record/display a request locally; there is no dispatch backend, server authority, player identity service, or network synchronization yet. Money and progression are local to the current single-player save/mod instance.
+
+The home-screen artwork currently uses a built-in GTA phone icon instead of the requested custom `RP` tile. iFruit Jailbreak exposes built-in phone icon IDs; a true branded tile requires a separate texture/Scaleform implementation and must be tested on VPORT. The visible app name is already `NE RP`.
 
 ## Install
 
-Copy both DLLs from the build artifact into the game's `scripts` folder:
+Copy `NE-RP.dll` and the existing `iFruit Jailbreak.dll` into `Documents/GTAV/scripts/`. Keep the same iFruit Jailbreak dependency that was used by the working compatibility probe.
 
-- `iFruit Jailbreak.dll`
-- `SHWEZOV-RP-PHONE.dll`
+## Next milestones
 
-The iFruit library downloads/caches its versioned global-index database on first initialization. Keep network access available on first launch.
-
-## Test
-
-1. Launch GTA V and enter Story Mode.
-2. Open the stock phone.
-3. Look for **SHWEZOV RP** on the home screen.
-4. Open it and move through the four test rows.
-5. Check `scripts/SHWEZOV-RP-PHONE.log`.
-
-A successful compile is not proof of runtime compatibility. The log and an in-game test are required before treating this as working.
-
-## Source and license
-
-The iFruit Jailbreak source is maintained by its upstream author and is licensed under GPL-3.0-or-later. This probe references that project rather than pretending it is an original SHWEZOV implementation.
+1. Confirm this build loads on the iPhone and the four screens navigate correctly.
+2. Add real contacts, SMS and incoming calls using the iFruit Jailbreak APIs.
+3. Add vehicle ownership/garage and inventory persistence.
+4. Add job-specific tasks and payout validation.
+5. Add dispatch/service state and a server-authoritative backend if multiplayer is required.
+6. Replace the built-in home tile artwork with an NE RP logo after validating a supported texture path.
