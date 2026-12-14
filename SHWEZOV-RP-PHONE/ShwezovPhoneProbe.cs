@@ -23,7 +23,8 @@ namespace SHWEZOV.RP.Phone
 
         private string _characterName = "Los Santos Citizen";
         private string _firstName = "New", _lastName = "Citizen";
-        private int _age = 21, _citizenId, _cashBalance = 1000;
+        private int _age = 21, _citizenId, _cashBalance = 1000, _appearancePreset;
+        private bool _appearanceApplied;
         private string _gender = "Male", _nationality = "American";
         private bool _characterCreated, _keyboardPending, _modelRequested, _modelApplied, _spawnPending, _cashRestorePending;
         private int _keyboardField, _lastStorySweep, _selectedRelationship = -1, _relationshipCount;
@@ -271,6 +272,7 @@ namespace SHWEZOV.RP.Phone
             _app.Menu.AddItem("Age: " + _age, PhoneIcon.Calendar);
             _app.Menu.AddItem("Gender: " + _gender, PhoneIcon.Profile);
             _app.Menu.AddItem("Nationality: " + _nationality, PhoneIcon.Checklist);
+            _app.Menu.AddItem("Appearance preset: " + (_appearancePreset + 1) + " / 5", PhoneIcon.Attachment);
             _app.Menu.AddItem("Create character / issue passport", PhoneIcon.Ticked);
             FinishMenu();
         }
@@ -289,7 +291,8 @@ namespace SHWEZOV.RP.Phone
                 ShowCreator();
                 return;
             }
-            if (index == 5) CreateCharacter();
+            if (index == 5) { _appearancePreset = (_appearancePreset + 1) % 5; ShowCreator(); return; }
+            if (index == 6) CreateCharacter();
         }
 
         private void BeginKeyboard(int field)
@@ -345,7 +348,8 @@ namespace SHWEZOV.RP.Phone
             _shiftActive = false; _crimeRunActive = false;
             _rentPaidDay = Function.Call<int>(Hash.GET_CLOCK_DAY_OF_MONTH);
             _savedX = 1854f; _savedY = 3686f; _savedZ = 34f;
-            _modelRequested = false; _modelApplied = false; _spawnPending = true; _cashRestorePending = true;
+            _modelRequested = false; _modelApplied = false; _appearanceApplied = false;
+            _spawnPending = true; _cashRestorePending = true;
             _lastTransaction = "New citizen account: $1,000 cash / $500 bank";
             _lastService = "New resident of Sandy Shores, Blaine County";
             SaveData();
@@ -371,13 +375,36 @@ namespace SHWEZOV.RP.Phone
             Function.Call((Hash)0x45EEE61580806D63, ped);
             Function.Call((Hash)0xE532F5D78798DAAB, model);
             _modelApplied = true;
+            _appearanceApplied = false;
             _spawnPending = true;
             Log("CHARACTER: freemode model applied.");
         }
 
+        private void ApplyCharacterAppearance()
+        {
+            if (_appearanceApplied || Game.Player.Character == null || !Game.Player.Character.Exists()) return;
+            int ped = Game.Player.Character.Handle;
+            int[] components = { 2, 4, 6, 11 };
+            for (int i = 0; i < components.Length; i++)
+            {
+                int count = Function.Call<int>((Hash)0x27561561732A7842, ped, components[i]);
+                if (count > 0)
+                {
+                    int drawable = (_appearancePreset * 3 + components[i]) % count;
+                    Function.Call((Hash)0x262B14F48D29DE80, ped, components[i], drawable, 0, 0);
+                }
+            }
+            Function.Call((Hash)0x4CFFC65454C93A49, ped, (_appearancePreset * 2) % 8, (_appearancePreset * 3) % 8);
+            Function.Call((Hash)0x50B56988B170AFDF, ped, _appearancePreset % 8);
+            _appearanceApplied = true;
+            Log("CHARACTER: appearance preset " + (_appearancePreset + 1) + " applied.");
+        }
+
         private void RestoreCharacterSpawn()
         {
-            if (!_spawnPending || !_characterCreated || !_modelApplied) return;
+            if (!_characterCreated || !_modelApplied) return;
+            ApplyCharacterAppearance();
+            if (!_spawnPending) return;
             if (Game.Player.Character == null || !Game.Player.Character.Exists()) return;
             Function.Call((Hash)0x239A3351AC1DA385, Game.Player.Character.Handle,
                 _savedX, _savedY, _savedZ, false, false, false);
@@ -1061,6 +1088,7 @@ namespace SHWEZOV.RP.Phone
                     else if (key == "FirstName") _firstName = value;
                     else if (key == "LastName") _lastName = value;
                     else if (key == "Age" && int.TryParse(value, out n)) _age = Math.Max(18, Math.Min(65, n));
+                    else if (key == "AppearancePreset" && int.TryParse(value, out n)) _appearancePreset = Math.Max(0, Math.Min(4, n));
                     else if (key == "Gender") _gender = value;
                     else if (key == "Nationality") _nationality = value;
                     else if (key == "CharacterCreated" && bool.TryParse(value, out b)) _characterCreated = b;
@@ -1144,6 +1172,7 @@ namespace SHWEZOV.RP.Phone
                 {
                     "Name=" + _characterName, "FirstName=" + _firstName, "LastName=" + _lastName,
                     "Age=" + _age, "Gender=" + _gender, "Nationality=" + _nationality,
+                    "AppearancePreset=" + _appearancePreset,
                     "CharacterCreated=" + _characterCreated, "CitizenId=" + _citizenId,
                     "Cash=" + _cashBalance,
                     "SavedX=" + _savedX.ToString(CultureInfo.InvariantCulture),
