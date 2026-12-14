@@ -7,17 +7,12 @@ using iFruitJailbreak;
 
 namespace SHWEZOV.RP.Phone
 {
-    // NE RP: first playable offline RP core for the GTA V iFruit phone.
-    // Data is stored locally in scripts/NE-RP.ini and survives game restarts.
     public sealed class ShwezovPhoneProbe : Script
     {
         private enum Screen
         {
-            Home,
-            Character,
-            Bank,
-            Work,
-            Services
+            Home, Character, Wallet, Documents, Work, Housing,
+            Garage, Inventory, Contacts, Services, Settings
         }
 
         private PhoneApp _app;
@@ -27,22 +22,33 @@ namespace SHWEZOV.RP.Phone
         private Screen _screen = Screen.Home;
 
         private string _characterName = "Los Santos Citizen";
-        private int _level = 1;
-        private int _experience = 0;
-        private int _bankBalance = 2500;
-        private string _job = "Unemployed";
-        private string _lastTransaction = "Account created";
-        private bool _shiftActive;
-        private int _shiftStartedAt;
+        private int _level = 1, _experience, _bankBalance = 2500, _dirtyMoney;
+        private string _job = "Unemployed", _lastTransaction = "Account created";
+        private int _hunger = 100, _thirst = 100, _energy = 100, _stress = 0;
+        private int _lastNeedsTick, _lastSaveTick;
+        private bool _shiftActive, _hasHome, _hasRoom, _hasVehicle, _driversLicense;
+        private int _shiftStartedAt, _shiftX, _shiftY, _shiftZ, _shiftPayout = 350;
+        private int _rentPaidDay = -1;
+        private string _vehicleName = "None";
+        private string _lastService = "No requests";
+        private int _dispatchContact = -1;
+
+        private static readonly int[,] Destinations = new int[,]
+        {
+            { -1204, -1565, 4 }, { 425, -979, 30 }, { 116, -1305, 29 },
+            { -546, -204, 38 }, { 824, -1028, 26 }, { -314, -1355, 31 },
+            { 1692, 3757, 34 }, { -102, 6345, 31 }, { 1854, 3686, 34 }
+        };
 
         public ShwezovPhoneProbe()
         {
             _logPath = Path.Combine(BaseDirectory, "NE-RP.log");
             _dataPath = Path.Combine(BaseDirectory, "NE-RP.ini");
             LoadData();
+            _lastNeedsTick = Game.GameTime;
             Tick += OnTick;
             Aborted += OnAborted;
-            Log("BOOT: NE RP core loaded.");
+            Log("BOOT: NE RP systems initialized.");
         }
 
         private void OnTick(object sender, EventArgs e)
@@ -53,20 +59,28 @@ namespace SHWEZOV.RP.Phone
                 InitializePhone();
             }
 
-            if (_app == null)
-                return;
+            UpdateNeeds();
+            UpdateShift();
+            UpdateHud();
 
-            appHome.Update();
+            if (_app != null)
+            {
+                appHome.Update();
+                if (_app.IsOpen)
+                {
+                    int selected;
+                    if (_app.Menu.JustSelected(out selected))
+                        HandleSelection(selected);
+                    if (_app.Menu.JustBackedOut())
+                        HandleBack();
+                }
+            }
 
-            if (!_app.IsOpen)
-                return;
-
-            int selected;
-            if (_app.Menu.JustSelected(out selected))
-                HandleSelection(selected);
-
-            if (_app.Menu.JustBackedOut())
-                HandleBack();
+            if (Game.GameTime - _lastSaveTick > 60000)
+            {
+                SaveData();
+                _lastSaveTick = Game.GameTime;
+            }
         }
 
         private void InitializePhone()
@@ -75,31 +89,40 @@ namespace SHWEZOV.RP.Phone
             {
                 if (!appHome.Supported)
                 {
-                    Log("UNSUPPORTED: iFruit app table is unavailable for this game build.");
-                    GTA.UI.Screen.ShowSubtitle("NE RP: unsupported GTA build.");
+                    Log("UNSUPPORTED: iFruit app table unavailable.");
+                    GTA.UI.Screen.ShowSubtitle("NE RP: unsupported phone build.");
                     return;
                 }
 
                 IntPtr globalPointer = GlobalVariable.Get(9509).MemoryAddress;
                 if (globalPointer == IntPtr.Zero)
                 {
-                    Log("UNSUPPORTED: global memory API returned NULL; no phone globals were written.");
+                    Log("UNSUPPORTED: phone global pointer is NULL.");
                     GTA.UI.Screen.ShowSubtitle("NE RP: phone API unavailable.");
                     return;
                 }
 
-                // Bawsaq is a native GTA phone icon; custom RP artwork is a separate texture task.
-                _app = appHome.RegisterApp("NE RP", PhoneIcon.Bawsaq);
+                // Multiplayer is a supported native home-screen tile and replaces the old Save tile.
+                _app = appHome.RegisterApp("NE RP", PhoneIcon.Multiplayer);
                 if (_app == null)
                 {
-                    Log("FAILED: appHome.RegisterApp returned NULL.");
+                    Log("FAILED: RegisterApp returned NULL.");
                     return;
                 }
 
                 _app.Menu.CloseOnBack = false;
                 _app.Menu.SetSoftKey(3, SoftKey.Back);
+                try
+                {
+                    _dispatchContact = appContacts.AddContact("NE RP Dispatch", ContactIcon.Call911);
+                    appContacts.AddContact("NE RP Bank", ContactIcon.BankMaze);
+                    appContacts.AddContact("NE RP Medical", ContactIcon.LosSantosFire);
+                    appContacts.AddContact("NE RP Mechanic", ContactIcon.Mechanic);
+                }
+                catch (Exception ex) { Log("CONTACTS: " + ex.Message); }
+
                 ShowHome();
-                Log("REGISTERED: NE RP app registered.");
+                Log("REGISTERED: NE RP app and city contacts.");
                 GTA.UI.Screen.ShowSubtitle("NE RP loaded.");
             }
             catch (Exception ex)
@@ -117,215 +140,507 @@ namespace SHWEZOV.RP.Phone
                     switch (index)
                     {
                         case 0: ShowCharacter(); break;
-                        case 1: ShowBank(); break;
-                        case 2: ShowWork(); break;
-                        case 3: ShowServices(); break;
+                        case 1: ShowWallet(); break;
+                        case 2: ShowDocuments(); break;
+                        case 3: ShowWork(); break;
+                        case 4: ShowHousing(); break;
+                        case 5: ShowGarage(); break;
+                        case 6: ShowInventory(); break;
+                        case 7: ShowContacts(); break;
+                        case 8: ShowServices(); break;
+                        case 9: ShowSettings(); break;
                     }
                     break;
-                case Screen.Character:
-                    if (index == 0) Notify("Identity: " + _characterName);
-                    else if (index == 1) Notify("Level " + _level + " | XP " + _experience);
-                    else if (index == 2) Notify("Current job: " + _job);
-                    break;
-                case Screen.Bank:
-                    HandleBank(index);
-                    break;
-                case Screen.Work:
-                    HandleWork(index);
-                    break;
-                case Screen.Services:
-                    HandleService(index);
-                    break;
+                case Screen.Character: HandleCharacter(index); break;
+                case Screen.Wallet: HandleWallet(index); break;
+                case Screen.Documents: HandleDocuments(index); break;
+                case Screen.Work: HandleWork(index); break;
+                case Screen.Housing: HandleHousing(index); break;
+                case Screen.Garage: HandleGarage(index); break;
+                case Screen.Inventory: HandleInventory(index); break;
+                case Screen.Contacts: HandleContacts(index); break;
+                case Screen.Services: HandleServices(index); break;
+                case Screen.Settings: HandleSettings(index); break;
             }
         }
 
         private void HandleBack()
         {
-            if (_screen == Screen.Home)
-            {
-                _app.RequestClose();
-                return;
-            }
+            if (_screen == Screen.Home) { _app.RequestClose(); return; }
             ShowHome();
+        }
+
+        private void ResetMenu(Screen screen, string title)
+        {
+            _screen = screen;
+            _app.Menu.Clear();
+            _app.Menu.Header = title;
+            _app.Menu.SetSoftKey(1, SoftKey.Select);
+            _app.Menu.SetSoftKey(3, SoftKey.Back);
+        }
+
+        private void FinishMenu()
+        {
+            _app.Menu.SelectedIndex = 0;
+            _app.Menu.Refresh();
         }
 
         private void ShowHome()
         {
-            _screen = Screen.Home;
-            _app.Menu.Clear();
-            _app.Menu.Header = "NE RP";
-            _app.Menu.AddItem("Character", PhoneIcon.Call);
-            _app.Menu.AddItem("Bank", PhoneIcon.Bawsaq);
-            _app.Menu.AddItem("Work", PhoneIcon.Checklist);
-            _app.Menu.AddItem("City services", PhoneIcon.Location);
-            _app.Menu.SelectedIndex = 0;
-            _app.Menu.Refresh();
+            ResetMenu(Screen.Home, "NE RP");
+            _app.Menu.AddItem("Character profile", PhoneIcon.Profile);
+            _app.Menu.AddItem("Wallet & bank", PhoneIcon.Bawsaq);
+            _app.Menu.AddItem("Documents", PhoneIcon.Checklist);
+            _app.Menu.AddItem("Employment", PhoneIcon.SideTasks);
+            _app.Menu.AddItem("Housing", PhoneIcon.Location);
+            _app.Menu.AddItem("Garage & transport", PhoneIcon.Gang);
+            _app.Menu.AddItem("Inventory & needs", PhoneIcon.Attachment);
+            _app.Menu.AddItem("Contacts & messages", PhoneIcon.TextMessage);
+            _app.Menu.AddItem("City services", PhoneIcon.Call);
+            _app.Menu.AddItem("Settings", PhoneIcon.Settings2);
+            FinishMenu();
         }
 
         private void ShowCharacter()
         {
-            _screen = Screen.Character;
-            _app.Menu.Clear();
-            _app.Menu.Header = "CHARACTER";
-            _app.Menu.AddItem("Name: " + _characterName, PhoneIcon.Call);
-            _app.Menu.AddItem("Level " + _level + " | XP " + _experience, PhoneIcon.Checklist);
-            _app.Menu.AddItem("Job: " + _job, PhoneIcon.Bawsaq);
-            _app.Menu.AddItem("Cash: $" + Game.Player.Money.ToString("N0", CultureInfo.InvariantCulture), PhoneIcon.Save);
-            _app.Menu.AddItem("Bank: $" + _bankBalance.ToString("N0", CultureInfo.InvariantCulture), PhoneIcon.Bawsaq);
-            _app.Menu.SetSoftKey(3, SoftKey.Back);
-            _app.Menu.SelectedIndex = 0;
-            _app.Menu.Refresh();
+            ResetMenu(Screen.Character, "CHARACTER");
+            _app.Menu.AddItem("Identity: " + _characterName, PhoneIcon.Profile);
+            _app.Menu.AddItem("Level " + _level + "  |  XP " + _experience + "/100", PhoneIcon.Checklist);
+            _app.Menu.AddItem("Occupation: " + _job, PhoneIcon.SideTasks);
+            _app.Menu.AddItem("Health: " + Game.Player.Character.Health, PhoneIcon.Call);
+            _app.Menu.AddItem("Hunger " + _hunger + "  Thirst " + _thirst, PhoneIcon.Attachment);
+            _app.Menu.AddItem("Energy " + _energy + "  Stress " + _stress, PhoneIcon.Settings1);
+            _app.Menu.AddItem("Wanted level: " + Game.Player.WantedLevel, PhoneIcon.Sniper);
+            FinishMenu();
         }
 
-        private void ShowBank()
+        private void HandleCharacter(int index)
         {
-            _screen = Screen.Bank;
-            _app.Menu.Clear();
-            _app.Menu.Header = "NE BANK";
-            _app.Menu.AddItem("Balance: $" + _bankBalance.ToString("N0", CultureInfo.InvariantCulture), PhoneIcon.Bawsaq);
+            if (index == 0) Notify("Your identity is saved locally as " + _characterName + ".");
+            else if (index == 1) Notify("Progress: level " + _level + ", " + _experience + " XP.");
+            else if (index == 2) Notify("Current occupation: " + _job + ".");
+            else if (index == 3) Notify("Health: " + Game.Player.Character.Health + ".");
+            else if (index == 4) Notify("Hunger " + _hunger + ", thirst " + _thirst + ".");
+            else if (index == 5) Notify("Energy " + _energy + ", stress " + _stress + ".");
+            else if (index == 6) Notify("Wanted level: " + Game.Player.WantedLevel + ".");
+        }
+
+        private void ShowWallet()
+        {
+            ResetMenu(Screen.Wallet, "WALLET / MAZE BANK");
+            _app.Menu.AddItem("Cash: $" + Game.Player.Money.ToString("N0", CultureInfo.InvariantCulture), PhoneIcon.Save);
+            _app.Menu.AddItem("Bank: $" + _bankBalance.ToString("N0", CultureInfo.InvariantCulture), PhoneIcon.Bawsaq);
+            _app.Menu.AddItem("Dirty cash: $" + _dirtyMoney.ToString("N0", CultureInfo.InvariantCulture), PhoneIcon.Gang);
             _app.Menu.AddItem("Deposit $500", PhoneIcon.Save);
             _app.Menu.AddItem("Withdraw $500", PhoneIcon.Attachment);
             _app.Menu.AddItem("Deposit $5,000", PhoneIcon.Save);
             _app.Menu.AddItem("Withdraw $5,000", PhoneIcon.Attachment);
-            _app.Menu.AddItem("Last: " + _lastTransaction, PhoneIcon.Checklist);
-            _app.Menu.SetSoftKey(3, SoftKey.Back);
-            _app.Menu.SelectedIndex = 0;
-            _app.Menu.Refresh();
+            _app.Menu.AddItem("Last transaction: " + _lastTransaction, PhoneIcon.Checklist);
+            FinishMenu();
         }
 
-        private void HandleBank(int index)
+        private void HandleWallet(int index)
         {
-            if (index == 0)
-            {
-                Notify("NE Bank balance: $" + _bankBalance.ToString("N0", CultureInfo.InvariantCulture));
-                return;
-            }
-            if (index == 5)
-            {
-                Notify("Last transaction: " + _lastTransaction);
-                return;
-            }
+            if (index == 0) { Notify("Cash balance: $" + Game.Player.Money); return; }
+            if (index == 1) { Notify("Bank balance: $" + _bankBalance); return; }
+            if (index == 2) { Notify("Dirty cash: $" + _dirtyMoney); return; }
+            if (index == 7) { Notify("Last: " + _lastTransaction); return; }
 
-            int amount = (index == 1 || index == 2) ? 500 : 5000;
-            if (index == 1 || index == 3)
+            int amount = (index == 3 || index == 4) ? 500 : 5000;
+            if (index == 3 || index == 5)
             {
-                if (Game.Player.Money < amount)
-                {
-                    Notify("Not enough cash.");
-                    return;
-                }
+                if (Game.Player.Money < amount) { Notify("Not enough cash."); return; }
                 Game.Player.Money -= amount;
                 _bankBalance += amount;
                 _lastTransaction = "Deposit $" + amount;
             }
-            else if (index == 2 || index == 4)
+            else if (index == 4 || index == 6)
             {
-                if (_bankBalance < amount)
-                {
-                    Notify("Insufficient bank funds.");
-                    return;
-                }
+                if (_bankBalance < amount) { Notify("Insufficient funds."); return; }
                 _bankBalance -= amount;
                 Game.Player.Money += amount;
-                _lastTransaction = "Withdraw $" + amount;
+                _lastTransaction = "Withdrawal $" + amount;
             }
             SaveData();
-            ShowBank();
-            Notify(_lastTransaction + " completed.");
+            ShowWallet();
+            Notify(_lastTransaction + " complete.");
+        }
+
+        private void ShowDocuments()
+        {
+            ResetMenu(Screen.Documents, "DOCUMENTS");
+            _app.Menu.AddItem("Citizen ID: NE-" + Math.Abs(_characterName.GetHashCode()).ToString("000000"), PhoneIcon.Profile);
+            _app.Menu.AddItem("Driving licence: " + (_driversLicense ? "VALID" : "NOT ISSUED"), PhoneIcon.Gang);
+            _app.Menu.AddItem("Vehicle registration: " + (_hasVehicle ? _vehicleName : "NONE"), PhoneIcon.Checklist);
+            _app.Menu.AddItem("Residence: " + (_hasHome ? "PROPERTY OWNER" : (_hasRoom ? "RENTED ROOM" : "NO ADDRESS")), PhoneIcon.Location);
+            _app.Menu.AddItem("Issue driving licence - $750", PhoneIcon.Ticked);
+            FinishMenu();
+        }
+
+        private void HandleDocuments(int index)
+        {
+            if (index == 4)
+            {
+                if (_driversLicense) { Notify("Licence already issued."); return; }
+                if (Game.Player.Money < 750) { Notify("Licence costs $750."); return; }
+                Game.Player.Money -= 750;
+                _driversLicense = true;
+                _lastTransaction = "Driving licence fee $750";
+                SaveData();
+                ShowDocuments();
+                Notify("Driving licence issued.");
+            }
+            else Notify("Document details are stored in your NE RP profile.");
         }
 
         private void ShowWork()
         {
-            _screen = Screen.Work;
-            _app.Menu.Clear();
-            _app.Menu.Header = "EMPLOYMENT";
-            _app.Menu.AddItem("Job: " + _job, PhoneIcon.Checklist);
-            _app.Menu.AddItem("Delivery driver", PhoneIcon.Location);
-            _app.Menu.AddItem("Taxi driver", PhoneIcon.Call);
-            _app.Menu.AddItem("Mechanic", PhoneIcon.Bennys);
-            _app.Menu.AddItem(_shiftActive ? "Finish shift" : "Start shift", PhoneIcon.Save);
-            _app.Menu.AddItem("Shift pay: $350 / 2 min", PhoneIcon.Bawsaq);
-            _app.Menu.SetSoftKey(3, SoftKey.Back);
-            _app.Menu.SelectedIndex = 0;
-            _app.Menu.Refresh();
+            ResetMenu(Screen.Work, "EMPLOYMENT");
+            _app.Menu.AddItem("Occupation: " + _job, PhoneIcon.SideTasks);
+            _app.Menu.AddItem("Become delivery driver", PhoneIcon.Location);
+            _app.Menu.AddItem("Become taxi driver", PhoneIcon.Call);
+            _app.Menu.AddItem("Become mechanic", PhoneIcon.Bennys);
+            _app.Menu.AddItem(_shiftActive ? "Complete active job" : "Start work shift", PhoneIcon.Ticked);
+            _app.Menu.AddItem("Current task: " + (_shiftActive ? "Reach GPS destination" : "No active task"), PhoneIcon.Gps);
+            _app.Menu.AddItem("Pay per completed job: $" + _shiftPayout, PhoneIcon.Bawsaq);
+            FinishMenu();
         }
 
         private void HandleWork(int index)
         {
-            if (index == 1) _job = "Delivery driver";
-            else if (index == 2) _job = "Taxi driver";
-            else if (index == 3) _job = "Mechanic";
-            else if (index == 4)
+            if (index == 1) { _job = "Delivery Driver"; SaveData(); ShowWork(); Notify("Occupation updated."); return; }
+            if (index == 2) { _job = "Taxi Driver"; SaveData(); ShowWork(); Notify("Occupation updated."); return; }
+            if (index == 3) { _job = "Mechanic"; SaveData(); ShowWork(); Notify("Occupation updated."); return; }
+            if (index != 4) { Notify(_shiftActive ? "Follow the GPS route to the destination." : "Choose an occupation first."); return; }
+
+            if (!_shiftActive)
             {
-                if (!_shiftActive)
-                {
-                    if (_job == "Unemployed")
-                    {
-                        Notify("Choose a job first.");
-                        return;
-                    }
-                    _shiftActive = true;
-                    _shiftStartedAt = Game.GameTime;
-                    SaveData();
-                    Notify("Shift started. Complete 2 minutes to get paid.");
-                }
-                else
-                {
-                    int elapsed = Game.GameTime - _shiftStartedAt;
-                    if (elapsed < 120000)
-                    {
-                        Notify("Shift in progress. " + Math.Max(0, (120000 - elapsed) / 1000) + " sec remaining.");
-                        return;
-                    }
-                    Game.Player.Money += 350;
-                    _experience += 25;
-                    if (_experience >= 100)
-                    {
-                        _experience -= 100;
-                        _level++;
-                    }
-                    _shiftActive = false;
-                    SaveData();
-                    Notify("Shift complete: +$350, +25 XP.");
-                }
-            }
-            else
-            {
-                Notify("Choose a job, then start a shift.");
+                if (_job == "Unemployed") { Notify("Choose an occupation first."); return; }
+                int slot = (Math.Abs(Game.GameTime / 1000) % Destinations.GetLength(0));
+                _shiftX = Destinations[slot, 0];
+                _shiftY = Destinations[slot, 1];
+                _shiftZ = Destinations[slot, 2];
+                _shiftPayout = _job == "Mechanic" ? 450 : (_job == "Taxi Driver" ? 400 : 350);
+                _shiftActive = true;
+                Function.Call(Hash.SET_NEW_WAYPOINT, (float)_shiftX, (float)_shiftY);
+                SaveData();
+                ShowWork();
+                Notify("Shift started. Follow the GPS marker.");
                 return;
             }
 
+            float distance = Function.Call<float>(Hash.GET_DISTANCE_BETWEEN_COORDS,
+                Game.Player.Character.Position.X, Game.Player.Character.Position.Y, Game.Player.Character.Position.Z,
+                (float)_shiftX, (float)_shiftY, (float)_shiftZ, true);
+            if (distance > 35f) { Notify("Destination is " + (int)distance + " metres away."); return; }
+
+            Game.Player.Money += _shiftPayout;
+            _experience += 25;
+            if (_experience >= 100) { _experience -= 100; _level++; }
+            _shiftActive = false;
+            _lastTransaction = _job + " payout $" + _shiftPayout;
             SaveData();
             ShowWork();
+            Notify("Job complete: +$" + _shiftPayout + " and +25 XP.");
+        }
+
+        private void UpdateShift()
+        {
+            if (!_shiftActive) return;
+            if (Game.Player.Character == null || !Game.Player.Character.Exists()) return;
+            // Keep the waypoint active while the player is on the job.
+            if (!Function.Call<bool>(Hash.IS_WAYPOINT_ACTIVE))
+                Function.Call(Hash.SET_NEW_WAYPOINT, (float)_shiftX, (float)_shiftY);
+        }
+
+        private void ShowHousing()
+        {
+            ResetMenu(Screen.Housing, "HOUSING");
+            _app.Menu.AddItem("Status: " + (_hasHome ? "Owner" : (_hasRoom ? "Tenant" : "Homeless")), PhoneIcon.Location);
+            _app.Menu.AddItem("Rent a room - $250 / day", PhoneIcon.Save);
+            _app.Menu.AddItem("Purchase starter home - $25,000", PhoneIcon.Bawsaq);
+            _app.Menu.AddItem("Set home GPS waypoint", PhoneIcon.Gps);
+            _app.Menu.AddItem("Rent due day: " + (_rentPaidDay < 0 ? "not paid" : _rentPaidDay.ToString()), PhoneIcon.Calendar);
+            FinishMenu();
+        }
+
+        private void HandleHousing(int index)
+        {
+            if (index == 1)
+            {
+                if (Game.Player.Money < 250) { Notify("Room rent costs $250."); return; }
+                Game.Player.Money -= 250;
+                _hasRoom = true;
+                _hasHome = false;
+                _rentPaidDay = Function.Call<int>(Hash.GET_CLOCK_DAY_OF_MONTH);
+                _lastTransaction = "Room rent $250";
+                SaveData();
+                ShowHousing();
+                Notify("Room rented for one in-game day.");
+            }
+            else if (index == 2)
+            {
+                if (_hasHome) { Notify("You already own a home."); return; }
+                if (Game.Player.Money < 25000) { Notify("Starter home costs $25,000."); return; }
+                Game.Player.Money -= 25000;
+                _hasHome = true;
+                _hasRoom = false;
+                _lastTransaction = "Starter home purchase $25,000";
+                SaveData();
+                ShowHousing();
+                Notify("Starter home purchased. GPS location is available.");
+            }
+            else if (index == 3)
+            {
+                if (!_hasHome && !_hasRoom) { Notify("You need a residence first."); return; }
+                Function.Call(Hash.SET_NEW_WAYPOINT, _hasHome ? 113.0f : -30.0f, _hasHome ? -1961.0f : -110.0f);
+                Notify("Home waypoint set.");
+            }
+            else Notify("Housing status is saved in your profile.");
+        }
+
+        private void ShowGarage()
+        {
+            ResetMenu(Screen.Garage, "GARAGE / TRANSPORT");
+            _app.Menu.AddItem("Registered vehicle: " + _vehicleName, PhoneIcon.Gang);
+            _app.Menu.AddItem("Register current vehicle - $500", PhoneIcon.Ticked);
+            _app.Menu.AddItem("Repair current vehicle - $500", PhoneIcon.Bennys);
+            _app.Menu.AddItem("Refuel - $250", PhoneIcon.Save);
+            _app.Menu.AddItem("Set vehicle waypoint", PhoneIcon.Gps);
+            _app.Menu.AddItem("Driving licence: " + (_driversLicense ? "VALID" : "REQUIRED"), PhoneIcon.Checklist);
+            FinishMenu();
+        }
+
+        private void HandleGarage(int index)
+        {
+            int vehicle = Function.Call<int>(Hash.GET_VEHICLE_PED_IS_IN, Game.Player.Character.Handle, false);
+            if (index == 1)
+            {
+                if (vehicle == 0) { Notify("Enter a vehicle first."); return; }
+                if (Game.Player.Money < 500) { Notify("Registration costs $500."); return; }
+                int model = Function.Call<int>(Hash.GET_ENTITY_MODEL, vehicle);
+                _vehicleName = Function.Call<string>(Hash.GET_DISPLAY_NAME_FROM_VEHICLE_MODEL, model);
+                Game.Player.Money -= 500;
+                _hasVehicle = true;
+                _driversLicense = true;
+                _lastTransaction = "Vehicle registration $500";
+                SaveData();
+                ShowGarage();
+                Notify("Vehicle registered: " + _vehicleName);
+            }
+            else if (index == 2)
+            {
+                if (vehicle == 0) { Notify("Enter a vehicle first."); return; }
+                if (Game.Player.Money < 500) { Notify("Repair costs $500."); return; }
+                Game.Player.Money -= 500;
+                Function.Call(Hash.SET_VEHICLE_FIXED, vehicle);
+                Function.Call(Hash.SET_VEHICLE_DIRT_LEVEL, vehicle, 0.0f);
+                _lastTransaction = "Vehicle repair $500";
+                SaveData();
+                Notify("Vehicle repaired.");
+            }
+            else if (index == 3)
+            {
+                if (vehicle == 0) { Notify("Enter a vehicle first."); return; }
+                if (Game.Player.Money < 250) { Notify("Refuelling costs $250."); return; }
+                Game.Player.Money -= 250;
+                Function.Call(Hash.SET_VEHICLE_PETROL_TANK_HEALTH, vehicle, 1000.0f);
+                _lastTransaction = "Refuel service $250";
+                SaveData();
+                Notify("Fuel service completed.");
+            }
+            else if (index == 4)
+            {
+                if (vehicle == 0) { Notify("No vehicle nearby."); return; }
+                Function.Call(Hash.SET_NEW_WAYPOINT, Game.Player.Character.Position.X, Game.Player.Character.Position.Y);
+                Notify("Current vehicle location marked.");
+            }
+            else Notify(_hasVehicle ? "Vehicle is registered to your character." : "No vehicle registration on file.");
+        }
+
+        private void ShowInventory()
+        {
+            ResetMenu(Screen.Inventory, "INVENTORY / NEEDS");
+            _app.Menu.AddItem("Water bottles: " + _water, PhoneIcon.Attachment);
+            _app.Menu.AddItem("Food portions: " + _food, PhoneIcon.Bawsaq);
+            _app.Menu.AddItem("Buy water - $25", PhoneIcon.Save);
+            _app.Menu.AddItem("Buy food - $50", PhoneIcon.Save);
+            _app.Menu.AddItem("Drink water", PhoneIcon.Ticked);
+            _app.Menu.AddItem("Eat food", PhoneIcon.Ticked);
+            _app.Menu.AddItem("Hunger " + _hunger + "  Thirst " + _thirst + "  Energy " + _energy, PhoneIcon.Profile);
+            FinishMenu();
+        }
+
+        private int _water = 2, _food = 2;
+
+        private void HandleInventory(int index)
+        {
+            if (index == 2 || index == 3)
+            {
+                int price = index == 2 ? 25 : 50;
+                if (Game.Player.Money < price) { Notify("Not enough cash."); return; }
+                Game.Player.Money -= price;
+                if (index == 2) _water++; else _food++;
+                SaveData();
+                ShowInventory();
+                Notify(index == 2 ? "Water purchased." : "Food purchased.");
+            }
+            else if (index == 4)
+            {
+                if (_water <= 0) { Notify("No water in inventory."); return; }
+                _water--;
+                _thirst = Math.Min(100, _thirst + 40);
+                SaveData();
+                ShowInventory();
+                Notify("You drank water.");
+            }
+            else if (index == 5)
+            {
+                if (_food <= 0) { Notify("No food in inventory."); return; }
+                _food--;
+                _hunger = Math.Min(100, _hunger + 35);
+                _energy = Math.Min(100, _energy + 5);
+                SaveData();
+                ShowInventory();
+                Notify("You ate a meal.");
+            }
+            else Notify("Keep your hunger, thirst and energy under control.");
+        }
+
+        private void ShowContacts()
+        {
+            ResetMenu(Screen.Contacts, "CONTACTS / MESSAGES");
+            _app.Menu.AddItem("NE RP Dispatch", PhoneIcon.Call);
+            _app.Menu.AddItem("NE RP Bank", PhoneIcon.Bawsaq);
+            _app.Menu.AddItem("NE RP Medical", PhoneIcon.Location);
+            _app.Menu.AddItem("NE RP Mechanic", PhoneIcon.Bennys);
+            _app.Menu.AddItem("Send status SMS", PhoneIcon.TextMessage);
+            FinishMenu();
+        }
+
+        private void HandleContacts(int index)
+        {
+            if (index == 4)
+            {
+                try
+                {
+                    appTextMessage.Send("NE RP: " + _characterName + " | Level " + _level + " | Job: " + _job,
+                        MessageSender.Multiplayer, -1, "NE RP");
+                    Notify("Status message sent to the phone inbox.");
+                }
+                catch (Exception ex) { Notify("SMS failed: " + ex.Message); }
+            }
+            else Notify("Use the native iFruit phonebook to call NE RP city contacts.");
         }
 
         private void ShowServices()
         {
-            _screen = Screen.Services;
-            _app.Menu.Clear();
-            _app.Menu.Header = "CITY SERVICES";
-            _app.Menu.AddItem("Request taxi", PhoneIcon.Call);
+            ResetMenu(Screen.Services, "CITY SERVICES");
+            _app.Menu.AddItem("Call emergency services", PhoneIcon.Call);
+            _app.Menu.AddItem("Request taxi", PhoneIcon.GangTaxi);
             _app.Menu.AddItem("Request mechanic", PhoneIcon.Bennys);
-            _app.Menu.AddItem("Request medical aid", PhoneIcon.Location);
-            _app.Menu.AddItem("Contact police", PhoneIcon.Sniper);
+            _app.Menu.AddItem("Request medical aid - $1,000", PhoneIcon.Location);
+            _app.Menu.AddItem("Pay police fine - $500", PhoneIcon.Sniper);
             _app.Menu.AddItem("City information", PhoneIcon.Checklist);
-            _app.Menu.SetSoftKey(3, SoftKey.Back);
-            _app.Menu.SelectedIndex = 0;
-            _app.Menu.Refresh();
+            FinishMenu();
         }
 
-        private void HandleService(int index)
+        private void HandleServices(int index)
         {
-            string[] requests =
+            if (index == 0)
             {
-                "Taxi request recorded.",
-                "Mechanic request recorded.",
-                "Medical assistance request recorded.",
-                "Police contact request recorded.",
-                "Los Santos city services directory."
-            };
-            if (index >= 0 && index < requests.Length)
-                Notify(requests[index] + " Dispatch backend is not connected yet.");
+                _lastService = "Emergency services contacted";
+                Notify("Emergency call logged. Dispatch is local/offline in this build.");
+            }
+            else if (index == 1 || index == 2)
+            {
+                _lastService = index == 1 ? "Taxi requested" : "Mechanic requested";
+                Notify(_lastService + ". GPS/dispatch integration is pending.");
+            }
+            else if (index == 3)
+            {
+                if (Game.Player.Money < 1000) { Notify("Medical service costs $1,000."); return; }
+                Game.Player.Money -= 1000;
+                Game.Player.Character.Health = Game.Player.Character.MaxHealth;
+                _lastService = "Medical aid received";
+                _lastTransaction = "Medical service $1,000";
+                SaveData();
+                Notify("Medical assistance completed.");
+            }
+            else if (index == 4)
+            {
+                if (Game.Player.WantedLevel <= 0) { Notify("No outstanding police fine."); return; }
+                if (Game.Player.Money < 500) { Notify("Fine is $500."); return; }
+                Game.Player.Money -= 500;
+                _lastTransaction = "Police fine $500";
+                _lastService = "Police fine paid";
+                SaveData();
+                Notify("Fine paid. Wanted level remains until police lose sight of you.");
+            }
+            else Notify("Los Santos: city services, transport, medical and law enforcement.");
+        }
+
+        private void ShowSettings()
+        {
+            ResetMenu(Screen.Settings, "NE RP SETTINGS");
+            _app.Menu.AddItem("HUD: " + (_hudEnabled ? "ON" : "OFF"), PhoneIcon.Settings1);
+            _app.Menu.AddItem("Character name: " + _characterName, PhoneIcon.Profile);
+            _app.Menu.AddItem("Save profile now", PhoneIcon.Save);
+            _app.Menu.AddItem("Reset needs to 100", PhoneIcon.Ticked);
+            FinishMenu();
+        }
+
+        private bool _hudEnabled = true;
+
+        private void HandleSettings(int index)
+        {
+            if (index == 0) { _hudEnabled = !_hudEnabled; ShowSettings(); Notify("HUD " + (_hudEnabled ? "enabled." : "disabled.")); }
+            else if (index == 1) Notify("Character name editing will be added to the identity editor.");
+            else if (index == 2) { SaveData(); Notify("NE RP profile saved."); }
+            else if (index == 3) { _hunger = 100; _thirst = 100; _energy = 100; _stress = 0; SaveData(); ShowSettings(); Notify("Needs restored."); }
+        }
+
+        private void UpdateNeeds()
+        {
+            if (Game.GameTime - _lastNeedsTick < 180000) return;
+            _lastNeedsTick = Game.GameTime;
+            _hunger = Math.Max(0, _hunger - 1);
+            _thirst = Math.Max(0, _thirst - 2);
+            _energy = Math.Max(0, _energy - 1);
+            if (Game.Player.WantedLevel > 0) _stress = Math.Min(100, _stress + 3);
+            else _stress = Math.Max(0, _stress - 1);
+            if (_hunger == 0 || _thirst == 0) _stress = Math.Min(100, _stress + 2);
+        }
+
+        private void UpdateHud()
+        {
+            if (!_hudEnabled || Game.Player.Character == null || !Game.Player.Character.Exists()) return;
+            if (Function.Call<bool>(Hash.IS_PAUSE_MENU_ACTIVE) || Function.Call<bool>(Hash.IS_SCREEN_FADED_OUT)) return;
+
+            int hour = Function.Call<int>(Hash.GET_CLOCK_HOURS);
+            int minute = Function.Call<int>(Hash.GET_CLOCK_MINUTES);
+            int day = Function.Call<int>(Hash.GET_CLOCK_DAY_OF_MONTH);
+            int month = Function.Call<int>(Hash.GET_CLOCK_MONTH);
+            string zone = Function.Call<string>(Hash.GET_NAME_OF_ZONE,
+                Game.Player.Character.Position.X, Game.Player.Character.Position.Y, Game.Player.Character.Position.Z);
+            string area = Function.Call<string>(Hash.GET_LABEL_TEXT, zone);
+            if (string.IsNullOrEmpty(area) || area == "NULL") area = "LOS SANTOS";
+            string hud = "NE RP   |   " + day.ToString("00") + "/" + month.ToString("00") + " " +
+                hour.ToString("00") + ":" + minute.ToString("00") + "   |   " + area +
+                "   |   $" + Game.Player.Money.ToString("N0", CultureInfo.InvariantCulture) +
+                "   |   BANK $" + _bankBalance.ToString("N0", CultureInfo.InvariantCulture) +
+                "   |   H " + _hunger + " T " + _thirst + "   |   LV " + _level +
+                "   |   W " + Game.Player.WantedLevel;
+
+            Function.Call(Hash.DRAW_RECT, 0.5f, 0.968f, 0.965f, 0.044f, 8, 10, 15, 155);
+            Function.Call(Hash.SET_TEXT_FONT, 0);
+            Function.Call(Hash.SET_TEXT_SCALE, 0.0f, 0.265f);
+            Function.Call(Hash.SET_TEXT_COLOUR, 235, 240, 248, 235);
+            Function.Call(Hash.SET_TEXT_CENTRE, true);
+            Function.Call(Hash.SET_TEXT_OUTLINE);
+            Function.Call(Hash.BEGIN_TEXT_COMMAND_DISPLAY_TEXT, "STRING");
+            Function.Call(Hash.ADD_TEXT_COMPONENT_SUBSTRING_PLAYER_NAME, hud);
+            Function.Call(Hash.END_TEXT_COMMAND_DISPLAY_TEXT, 0.5f, 0.953f);
         }
 
         private void Notify(string message)
@@ -338,33 +653,41 @@ namespace SHWEZOV.RP.Phone
         {
             try
             {
-                if (!File.Exists(_dataPath))
-                    return;
-
+                if (!File.Exists(_dataPath)) return;
                 foreach (string line in File.ReadAllLines(_dataPath))
                 {
                     int split = line.IndexOf('=');
                     if (split <= 0) continue;
                     string key = line.Substring(0, split);
                     string value = line.Substring(split + 1);
-                    int number;
-                    bool flag;
+                    int n; bool b;
                     if (key == "Name") _characterName = value;
-                    else if (key == "Level" && int.TryParse(value, out number)) _level = Math.Max(1, number);
-                    else if (key == "XP" && int.TryParse(value, out number)) _experience = Math.Max(0, number);
-                    else if (key == "Bank" && int.TryParse(value, out number)) _bankBalance = Math.Max(0, number);
+                    else if (key == "Level" && int.TryParse(value, out n)) _level = Math.Max(1, n);
+                    else if (key == "XP" && int.TryParse(value, out n)) _experience = Math.Max(0, n);
+                    else if (key == "Bank" && int.TryParse(value, out n)) _bankBalance = Math.Max(0, n);
+                    else if (key == "Dirty" && int.TryParse(value, out n)) _dirtyMoney = Math.Max(0, n);
                     else if (key == "Job") _job = value;
                     else if (key == "LastTransaction") _lastTransaction = value;
-                    else if (key == "ShiftActive" && bool.TryParse(value, out flag)) _shiftActive = flag;
+                    else if (key == "Hunger" && int.TryParse(value, out n)) _hunger = Clamp(n);
+                    else if (key == "Thirst" && int.TryParse(value, out n)) _thirst = Clamp(n);
+                    else if (key == "Energy" && int.TryParse(value, out n)) _energy = Clamp(n);
+                    else if (key == "Stress" && int.TryParse(value, out n)) _stress = Clamp(n);
+                    else if (key == "Water" && int.TryParse(value, out n)) _water = Math.Max(0, n);
+                    else if (key == "Food" && int.TryParse(value, out n)) _food = Math.Max(0, n);
+                    else if (key == "HasHome" && bool.TryParse(value, out b)) _hasHome = b;
+                    else if (key == "HasRoom" && bool.TryParse(value, out b)) _hasRoom = b;
+                    else if (key == "HasVehicle" && bool.TryParse(value, out b)) _hasVehicle = b;
+                    else if (key == "License" && bool.TryParse(value, out b)) _driversLicense = b;
+                    else if (key == "Vehicle") _vehicleName = value;
+                    else if (key == "RentDay" && int.TryParse(value, out n)) _rentPaidDay = n;
+                    else if (key == "Hud" && bool.TryParse(value, out b)) _hudEnabled = b;
                 }
-                // A shift cannot safely survive a game restart because GameTime resets.
                 _shiftActive = false;
             }
-            catch (Exception ex)
-            {
-                Log("LOAD-ERROR: " + ex.Message);
-            }
+            catch (Exception ex) { Log("LOAD-ERROR: " + ex.Message); }
         }
+
+        private static int Clamp(int value) { return Math.Max(0, Math.Min(100, value)); }
 
         private void SaveData()
         {
@@ -372,20 +695,18 @@ namespace SHWEZOV.RP.Phone
             {
                 string[] lines =
                 {
-                    "Name=" + _characterName,
-                    "Level=" + _level,
-                    "XP=" + _experience,
-                    "Bank=" + _bankBalance,
-                    "Job=" + _job,
-                    "LastTransaction=" + _lastTransaction,
-                    "ShiftActive=False"
+                    "Name=" + _characterName, "Level=" + _level, "XP=" + _experience,
+                    "Bank=" + _bankBalance, "Dirty=" + _dirtyMoney, "Job=" + _job,
+                    "LastTransaction=" + _lastTransaction, "Hunger=" + _hunger,
+                    "Thirst=" + _thirst, "Energy=" + _energy, "Stress=" + _stress,
+                    "Water=" + _water, "Food=" + _food, "HasHome=" + _hasHome,
+                    "HasRoom=" + _hasRoom, "HasVehicle=" + _hasVehicle,
+                    "License=" + _driversLicense, "Vehicle=" + _vehicleName,
+                    "RentDay=" + _rentPaidDay, "Hud=" + _hudEnabled
                 };
                 File.WriteAllLines(_dataPath, lines);
             }
-            catch (Exception ex)
-            {
-                Log("SAVE-ERROR: " + ex.Message);
-            }
+            catch (Exception ex) { Log("SAVE-ERROR: " + ex.Message); }
         }
 
         private void OnAborted(object sender, EventArgs e)
@@ -394,23 +715,15 @@ namespace SHWEZOV.RP.Phone
             {
                 SaveData();
                 appHome.Shutdown();
-                Log("SHUTDOWN: NE RP saved and phone app released.");
+                Log("SHUTDOWN: NE RP profile saved.");
             }
-            catch (Exception ex)
-            {
-                Log("SHUTDOWN-ERROR: " + ex);
-            }
+            catch (Exception ex) { Log("SHUTDOWN-ERROR: " + ex); }
         }
 
         private void Log(string message)
         {
-            try
-            {
-                File.AppendAllText(_logPath, DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss.fff") + " " + message + Environment.NewLine);
-            }
-            catch
-            {
-            }
+            try { File.AppendAllText(_logPath, DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss.fff") + " " + message + Environment.NewLine); }
+            catch { }
         }
     }
 }
