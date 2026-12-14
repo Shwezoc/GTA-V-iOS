@@ -22,7 +22,7 @@ NE RP is a ScriptHookVDotNet mod for the GTA V iOS/VPORT runtime. It runs inside
 - Documents: citizen ID, licence, vehicle registration and residence status.
 - Contacts: NE RP Dispatch, Bank, Medical and Mechanic contacts in the native GTA phonebook.
 - Messages: character status SMS through the native GTA inbox.
-- City services: emergency/taxi/mechanic request logging, paid medical restoration and police fine payment.
+- City services: emergency/mechanic dispatch notifications, paid medical restoration and police fine payment. Taxi dispatch remains native GTA.
 - Persistence: character, progression, economy, job, crime affiliation, dirty cash, inventory, residence, vehicle registration and HUD settings saved to `scripts/NE-RP.ini`.
 - Runtime log: `scripts/NE-RP.log`.
 
