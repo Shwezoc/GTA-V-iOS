@@ -631,7 +631,7 @@ namespace SHWEZOV.RP.Phone
                     if (blip == 0) continue;
                     Function.Call((Hash)0xDF735600A4696DAF, blip, 1);
                     Function.Call((Hash)0x03D7FB09E75D6B7E, blip, colors[i]);
-                    Function.Call((Hash)0xBE8BE4FE60E27B72, blip, true);
+                    Function.Call((Hash)0xBE8BE4FE60E27B72, blip, false);
                     Function.Call((Hash)0xF9113A30DE5C6670, "STRING");
                     Function.Call((Hash)0x6C188BE134E074AA, names[i]);
                     Function.Call((Hash)0xBC38B49BCB83BC9B, blip);
