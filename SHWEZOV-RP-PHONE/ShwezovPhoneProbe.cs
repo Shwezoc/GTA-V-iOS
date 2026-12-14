@@ -189,7 +189,7 @@ namespace SHWEZOV.RP.Phone
                     break;
                 case Screen.Welcome: HandleWelcome(index); break;
                 case Screen.Creator: HandleCreator(index); break;
-                case Screen.Passport: Notify("Passport details are stored in your character profile."); break;
+                case Screen.Passport: HandlePassport(index); break;
                 case Screen.Character: HandleCharacter(index); break;
                 case Screen.Wallet: HandleWallet(index); break;
                 case Screen.Documents: HandleDocuments(index); break;
@@ -210,7 +210,7 @@ namespace SHWEZOV.RP.Phone
         {
             if (_screen == Screen.Home || _screen == Screen.Welcome) { _app.RequestClose(); return; }
             if (_screen == Screen.Creator) { ShowWelcome(); return; }
-            if (_screen == Screen.Passport) { ShowDocuments(); return; }
+            if (_screen == Screen.Passport) { ShowHome(); return; }
             if (_screen == Screen.RelationshipDetail) { ShowRelationships(); return; }
             ShowHome();
         }
@@ -429,7 +429,14 @@ namespace SHWEZOV.RP.Phone
             _app.Menu.AddItem("Address: Sandy Shores, Blaine County", PhoneIcon.Location);
             _app.Menu.AddItem("Driving licence: NOT ISSUED", PhoneIcon.Gang);
             _app.Menu.AddItem("Registered vehicle: NONE", PhoneIcon.Gang);
+            _app.Menu.AddItem("CONTINUE TO RP DASHBOARD", PhoneIcon.Multiplayer);
             FinishMenu();
+        }
+
+        private void HandlePassport(int index)
+        {
+            if (index == 8) ShowHome();
+            else Notify("Passport details are stored in your character profile.");
         }
 
         private void ShowCharacter()
