@@ -37,3 +37,22 @@ This is an offline single-player RP layer. Contacts/SMS use native GTA phone sys
 Copy `scripts/NE-RP.dll` from the archive into `Documents/GTAV/scripts/`. Keep the already-installed `iFruit Jailbreak.dll` and ScriptHookVDotNet dependency in the same scripts folder. Remove the older `SHWEZOV-RP-PHONE.dll` so two copies do not register the same app.
 
 Target: GTA V Legacy 1.0.3889.0 / VPORT, ScriptHookVDotNet 3.x, iFruit Jailbreak.
+
+## First launch and character identity
+
+- Opening NE RP with no saved character starts the character-creation flow inside the native iFruit app.
+- The player enters first name and surname, selects age, gender and nationality, then receives a persistent San Andreas state ID/passport.
+- Initial profile: **$1,000 cash**, **$500 Maze Bank balance**, rented room in **Sandy Shores (Blaine County)**, no owned vehicle and no driving licence.
+- The character uses the GTA Online freemode male/female base model. The saved profile includes identity, finances, housing, progression and last position; the mod restores the profile on later launches.
+- The room costs $250 per in-game day. Taxi dispatch remains the original GTA phone service and is not replaced by NE RP.
+
+## Social relationships
+
+- The phone includes a persistent relationship list (up to five named contacts).
+- Each relationship has a trust score. Spending time increases trust; gifts cost $100 and increase trust by 10 points.
+- These are local RP relationship records; they are not yet connected to live NPC dialogue or multiplayer players.
+
+## Story-mode marker suppression
+
+- NE RP periodically hides known story-character, stranger and mission-only map blip sprites.
+- This is marker suppression only. It does **not** terminate Rockstar story scripts or guarantee that every mission trigger, prompt or story event is disabled. Full story-flow removal requires a deeper runtime/engine-level change and must be validated separately on VPORT.
