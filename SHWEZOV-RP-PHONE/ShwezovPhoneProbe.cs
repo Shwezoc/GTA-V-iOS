@@ -294,12 +294,12 @@ namespace SHWEZOV.RP.Phone
 
         private void ShowCreator()
         {
-            ResetMenu(Screen.Creator, "CHARACTER CREATION");
-            _app.Menu.AddItem("First name: " + _firstName, PhoneIcon.Profile);
-            _app.Menu.AddItem("Last name: " + _lastName, PhoneIcon.Profile);
-            _app.Menu.AddItem("Age: " + _age, PhoneIcon.Calendar);
-            _app.Menu.AddItem("Gender: " + _gender, PhoneIcon.Profile);
-            _app.Menu.AddItem("Nationality: " + _nationality, PhoneIcon.Checklist);
+            ResetMenu(Screen.Creator, "СОЗДАНИЕ ПЕРСОНАЖА");
+            _app.Menu.AddItem("Имя: " + _firstName, PhoneIcon.Profile);
+            _app.Menu.AddItem("Фамилия: " + _lastName, PhoneIcon.Profile);
+            _app.Menu.AddItem("Возраст: " + _age, PhoneIcon.Calendar);
+            _app.Menu.AddItem("Пол: " + _gender, PhoneIcon.Profile);
+            _app.Menu.AddItem("Гражданство: " + _nationality, PhoneIcon.Checklist);
             _app.Menu.AddItem("Тон и тип внешности: " + (_appearancePreset + 1) + " / 5", PhoneIcon.Attachment);
             _app.Menu.AddItem("Причёска: " + (_hairStyle + 1), PhoneIcon.Profile);
             _app.Menu.AddItem("Цвет волос: " + (_hairColor + 1), PhoneIcon.Profile);
@@ -501,83 +501,83 @@ namespace SHWEZOV.RP.Phone
 
         private void ShowPassport()
         {
-            ResetMenu(Screen.Passport, "STATE IDENTIFICATION");
-            _app.Menu.AddItem("STATE OF SAN ANDREAS", PhoneIcon.Profile);
-            _app.Menu.AddItem("Name: " + _characterName, PhoneIcon.Profile);
-            _app.Menu.AddItem("Age: " + _age + "  |  " + _gender, PhoneIcon.Calendar);
-            _app.Menu.AddItem("Nationality: " + _nationality, PhoneIcon.Checklist);
-            _app.Menu.AddItem("Citizen ID: NE-" + _citizenId.ToString("000000"), PhoneIcon.Checklist);
-            _app.Menu.AddItem("Address: Sandy Shores, Blaine County", PhoneIcon.Location);
-            _app.Menu.AddItem("Driving licence: NOT ISSUED", PhoneIcon.Gang);
-            _app.Menu.AddItem("Registered vehicle: NONE", PhoneIcon.Gang);
-            _app.Menu.AddItem("CONTINUE TO RP DASHBOARD", PhoneIcon.Multiplayer);
+            ResetMenu(Screen.Passport, "ПАСПОРТ САН-АНДРЕАС");
+            _app.Menu.AddItem("ШТАТ САН-АНДРЕАС", PhoneIcon.Profile);
+            _app.Menu.AddItem("ФИО: " + _characterName, PhoneIcon.Profile);
+            _app.Menu.AddItem("Возраст: " + _age + "  |  " + _gender, PhoneIcon.Calendar);
+            _app.Menu.AddItem("Гражданство: " + _nationality, PhoneIcon.Checklist);
+            _app.Menu.AddItem("Номер гражданина: NE-" + _citizenId.ToString("000000"), PhoneIcon.Checklist);
+            _app.Menu.AddItem("Адрес: Сэнди-Шорс, округ Блейн", PhoneIcon.Location);
+            _app.Menu.AddItem("Водительское удостоверение: не выдано", PhoneIcon.Gang);
+            _app.Menu.AddItem("Зарегистрированный автомобиль: отсутствует", PhoneIcon.Gang);
+            _app.Menu.AddItem("ПЕРЕЙТИ В ГЛАВНОЕ МЕНЮ", PhoneIcon.Multiplayer);
             FinishMenu();
         }
 
         private void HandlePassport(int index)
         {
             if (index == 8) ShowHome();
-            else Notify("Passport details are stored in your character profile.");
+            else Notify("Данные паспорта сохранены в профиле персонажа.");
         }
 
         private void ShowCharacter()
         {
-            ResetMenu(Screen.Character, "CHARACTER");
-            _app.Menu.AddItem("Identity: " + _characterName, PhoneIcon.Profile);
-            _app.Menu.AddItem("Level " + _level + "  |  XP " + _experience + "/100", PhoneIcon.Checklist);
-            _app.Menu.AddItem("Occupation: " + _job, PhoneIcon.SideTasks);
-            _app.Menu.AddItem("Health: " + Game.Player.Character.Health, PhoneIcon.Call);
-            _app.Menu.AddItem("Hunger " + _hunger + "  Thirst " + _thirst, PhoneIcon.Attachment);
-            _app.Menu.AddItem("Energy " + _energy + "  Stress " + _stress, PhoneIcon.Settings1);
-            _app.Menu.AddItem("Wanted level: " + Game.Player.WantedLevel, PhoneIcon.Sniper);
-            _app.Menu.AddItem("Open passport", PhoneIcon.Checklist);
+            ResetMenu(Screen.Character, "ПЕРСОНАЖ");
+            _app.Menu.AddItem("Личность: " + _characterName, PhoneIcon.Profile);
+            _app.Menu.AddItem("Уровень " + _level + "  |  XP " + _experience + "/100", PhoneIcon.Checklist);
+            _app.Menu.AddItem("Профессия: " + _job, PhoneIcon.SideTasks);
+            _app.Menu.AddItem("Здоровье: " + Game.Player.Character.Health, PhoneIcon.Call);
+            _app.Menu.AddItem("Голод " + _hunger + "  Жажда " + _thirst, PhoneIcon.Attachment);
+            _app.Menu.AddItem("Энергия " + _energy + "  Стресс " + _stress, PhoneIcon.Settings1);
+            _app.Menu.AddItem("Уровень розыска: " + Game.Player.WantedLevel, PhoneIcon.Sniper);
+            _app.Menu.AddItem("Открыть паспорт", PhoneIcon.Checklist);
             FinishMenu();
         }
 
         private void HandleCharacter(int index)
         {
-            if (index == 0) Notify("Your identity is saved locally as " + _characterName + ".");
-            else if (index == 1) Notify("Progress: level " + _level + ", " + _experience + " XP.");
-            else if (index == 2) Notify("Current occupation: " + _job + ".");
-            else if (index == 3) Notify("Health: " + Game.Player.Character.Health + ".");
-            else if (index == 4) Notify("Hunger " + _hunger + ", thirst " + _thirst + ".");
-            else if (index == 5) Notify("Energy " + _energy + ", stress " + _stress + ".");
-            else if (index == 6) Notify("Wanted level: " + Game.Player.WantedLevel + ".");
+            if (index == 0) Notify("Личность сохранена на устройстве: " + _characterName + ".");
+            else if (index == 1) Notify("Прогресс: уровень " + _level + ", " + _experience + " XP.");
+            else if (index == 2) Notify("Текущая профессия: " + _job + ".");
+            else if (index == 3) Notify("Здоровье: " + Game.Player.Character.Health + ".");
+            else if (index == 4) Notify("Голод " + _hunger + ", thirst " + _thirst + ".");
+            else if (index == 5) Notify("Энергия " + _energy + ", stress " + _stress + ".");
+            else if (index == 6) Notify("Уровень розыска: " + Game.Player.WantedLevel + ".");
             else if (index == 7) ShowPassport();
         }
 
         private void ShowWallet()
         {
-            ResetMenu(Screen.Wallet, "WALLET / MAZE BANK");
-            _app.Menu.AddItem("Cash: $" + Game.Player.Money.ToString("N0", CultureInfo.InvariantCulture), PhoneIcon.Save);
-            _app.Menu.AddItem("Bank: $" + _bankBalance.ToString("N0", CultureInfo.InvariantCulture), PhoneIcon.Bawsaq);
-            _app.Menu.AddItem("Dirty cash: $" + _dirtyMoney.ToString("N0", CultureInfo.InvariantCulture), PhoneIcon.Gang);
-            _app.Menu.AddItem("Deposit $500", PhoneIcon.Save);
-            _app.Menu.AddItem("Withdraw $500", PhoneIcon.Attachment);
-            _app.Menu.AddItem("Deposit $5,000", PhoneIcon.Save);
-            _app.Menu.AddItem("Withdraw $5,000", PhoneIcon.Attachment);
-            _app.Menu.AddItem("Last transaction: " + _lastTransaction, PhoneIcon.Checklist);
+            ResetMenu(Screen.Wallet, "КОШЕЛЁК / БАНК");
+            _app.Menu.AddItem("Наличные: $" + Game.Player.Money.ToString("N0", CultureInfo.InvariantCulture), PhoneIcon.Save);
+            _app.Menu.AddItem("На счёте: $" + _bankBalance.ToString("N0", CultureInfo.InvariantCulture), PhoneIcon.Bawsaq);
+            _app.Menu.AddItem("Грязные деньги: $" + _dirtyMoney.ToString("N0", CultureInfo.InvariantCulture), PhoneIcon.Gang);
+            _app.Menu.AddItem("Внести $500", PhoneIcon.Save);
+            _app.Menu.AddItem("Снять $500", PhoneIcon.Attachment);
+            _app.Menu.AddItem("Внести $5 000", PhoneIcon.Save);
+            _app.Menu.AddItem("Снять $5 000", PhoneIcon.Attachment);
+            _app.Menu.AddItem("Последняя операция: " + _lastTransaction, PhoneIcon.Checklist);
             FinishMenu();
         }
 
         private void HandleWallet(int index)
         {
-            if (index == 0) { Notify("Cash balance: $" + Game.Player.Money); return; }
-            if (index == 1) { Notify("Bank balance: $" + _bankBalance); return; }
-            if (index == 2) { Notify("Dirty cash: $" + _dirtyMoney); return; }
-            if (index == 7) { Notify("Last: " + _lastTransaction); return; }
+            if (index == 0) { Notify("Наличные: $" + Game.Player.Money); return; }
+            if (index == 1) { Notify("Баланс банка: $" + _bankBalance); return; }
+            if (index == 2) { Notify("Грязные деньги: $" + _dirtyMoney); return; }
+            if (index == 7) { Notify("Последняя: " + _lastTransaction); return; }
 
             int amount = (index == 3 || index == 4) ? 500 : 5000;
             if (index == 3 || index == 5)
             {
-                if (Game.Player.Money < amount) { Notify("Not enough cash."); return; }
+                if (Game.Player.Money < amount) { Notify("Недостаточно наличных."); return; }
                 Game.Player.Money -= amount;
                 _bankBalance += amount;
                 _lastTransaction = "Deposit $" + amount;
             }
             else if (index == 4 || index == 6)
             {
-                if (_bankBalance < amount) { Notify("Insufficient funds."); return; }
+                if (_bankBalance < amount) { Notify("Недостаточно средств."); return; }
                 _bankBalance -= amount;
                 Game.Player.Money += amount;
                 _lastTransaction = "Withdrawal $" + amount;
@@ -589,13 +589,13 @@ namespace SHWEZOV.RP.Phone
 
         private void ShowDocuments()
         {
-            ResetMenu(Screen.Documents, "DOCUMENTS");
-            _app.Menu.AddItem("Citizen ID: NE-" + StableCitizenId().ToString("000000"), PhoneIcon.Profile);
-            _app.Menu.AddItem("Driving licence: " + (_driversLicense ? "VALID" : "NOT ISSUED"), PhoneIcon.Gang);
-            _app.Menu.AddItem("Vehicle registration: " + (_hasVehicle ? _vehicleName : "NONE"), PhoneIcon.Checklist);
-            _app.Menu.AddItem("Residence: " + (_hasHome ? "PROPERTY OWNER" : (_hasRoom ? "Sandy Shores, Blaine County" : "NO ADDRESS")), PhoneIcon.Location);
-            _app.Menu.AddItem("Open state passport", PhoneIcon.Profile);
-            _app.Menu.AddItem("Issue driving licence - $750", PhoneIcon.Ticked);
+            ResetMenu(Screen.Documents, "ДОКУМЕНТЫ");
+            _app.Menu.AddItem("Номер гражданина: NE-" + StableCitizenId().ToString("000000"), PhoneIcon.Profile);
+            _app.Menu.AddItem("Водительское удостоверение: " + (_driversLicense ? "ДЕЙСТВУЕТ" : "НЕ ВЫДАНО"), PhoneIcon.Gang);
+            _app.Menu.AddItem("Регистрация автомобиля: " + (_hasVehicle ? _vehicleName : "НЕТ"), PhoneIcon.Checklist);
+            _app.Menu.AddItem("Место жительства: " + (_hasHome ? "ВЛАДЕЛЕЦ НЕДВИЖИМОСТИ" : (_hasRoom ? "Сэнди-Шорс, округ Блейн" : "АДРЕС НЕ УКАЗАН")), PhoneIcon.Location);
+            _app.Menu.AddItem("Открыть паспорт", PhoneIcon.Profile);
+            _app.Menu.AddItem("Оформить права — $750", PhoneIcon.Ticked);
             FinishMenu();
         }
 
@@ -604,35 +604,35 @@ namespace SHWEZOV.RP.Phone
             if (index == 4) { ShowPassport(); return; }
             if (index == 5)
             {
-                if (_driversLicense) { Notify("Licence already issued."); return; }
-                if (Game.Player.Money < 750) { Notify("Licence costs $750."); return; }
+                if (_driversLicense) { Notify("Водительское удостоверение уже выдано."); return; }
+                if (Game.Player.Money < 750) { Notify("Оформление прав стоит $750."); return; }
                 Game.Player.Money -= 750;
                 _driversLicense = true;
-                _lastTransaction = "Driving licence fee $750";
+                _lastTransaction = "Оплата водительского удостоверения $750";
                 SaveData();
                 ShowDocuments();
-                Notify("Driving licence issued.");
+                Notify("Водительское удостоверение оформлено.");
             }
-            else Notify("Document details are stored in your NE RP profile.");
+            else Notify("Документы сохранены в профиле Швецов RP.");
         }
 
         private void ShowWork()
         {
-            ResetMenu(Screen.Work, "EMPLOYMENT");
-            _app.Menu.AddItem("Occupation: " + _job, PhoneIcon.SideTasks);
-            _app.Menu.AddItem("Courier / delivery driver", PhoneIcon.Location);
-            _app.Menu.AddItem("Taxi driver", PhoneIcon.GangTaxi);
-            _app.Menu.AddItem("Mechanic", PhoneIcon.Bennys);
-            _app.Menu.AddItem("Truck driver", PhoneIcon.Gang);
-            _app.Menu.AddItem("Bus driver", PhoneIcon.Call);
-            _app.Menu.AddItem("Tow operator", PhoneIcon.Gps);
-            _app.Menu.AddItem("GPS: selected employer", PhoneIcon.Gps);
-            _app.Menu.AddItem(_shiftActive ? "Complete active job" : "Start work shift", PhoneIcon.Ticked);
-            _app.Menu.AddItem("Current task: " + (_shiftActive ? "Reach GPS destination" : "No active task"), PhoneIcon.Gps);
-            _app.Menu.AddItem("Pay per completed job: $" + _shiftPayout, PhoneIcon.Bawsaq);
-            _app.Menu.AddItem(_recoveryActive || _recoveryPreparing ? "Vehicle recovery: CONTRACT ACTIVE" : "Vehicle recovery: find a parked car", PhoneIcon.Gang);
-            _app.Menu.AddItem("Recovery status / instructions", PhoneIcon.Checklist);
-            _app.Menu.AddItem("Cancel recovery contract", PhoneIcon.Call);
+            ResetMenu(Screen.Work, "РАБОТА");
+            _app.Menu.AddItem("Профессия: " + _job, PhoneIcon.SideTasks);
+            _app.Menu.AddItem("Курьер / доставка", PhoneIcon.Location);
+            _app.Menu.AddItem("Водитель такси", PhoneIcon.GangTaxi);
+            _app.Menu.AddItem("Механик", PhoneIcon.Bennys);
+            _app.Menu.AddItem("Водитель грузовика", PhoneIcon.Gang);
+            _app.Menu.AddItem("Водитель автобуса", PhoneIcon.Call);
+            _app.Menu.AddItem("Эвакуаторщик", PhoneIcon.Gps);
+            _app.Menu.AddItem("GPS: место работы отмечено", PhoneIcon.Gps);
+            _app.Menu.AddItem(_shiftActive ? "Завершить текущее задание" : "Начать рабочую смену", PhoneIcon.Ticked);
+            _app.Menu.AddItem("Текущее задание: " + (_shiftActive ? "Добраться до точки GPS" : "Нет активного задания"), PhoneIcon.Gps);
+            _app.Menu.AddItem("Оплата за задание: $" + _shiftPayout, PhoneIcon.Bawsaq);
+            _app.Menu.AddItem(_recoveryActive || _recoveryPreparing ? "Перегон автомобиля: контракт активен" : "Перегон автомобиля: найти припаркованную машину", PhoneIcon.Gang);
+            _app.Menu.AddItem("Статус и условия перегона", PhoneIcon.Checklist);
+            _app.Menu.AddItem("Отменить контракт на перегон", PhoneIcon.Call);
             FinishMenu();
         }
 
@@ -640,13 +640,13 @@ namespace SHWEZOV.RP.Phone
         {
             if (index == 11) { StartVehicleRecoveryContract(); return; }
             if (index == 12) { ShowRecoveryStatus(); return; }
-            if (index == 13) { CancelVehicleRecoveryContract("Contract cancelled."); ShowWork(); return; }
+            if (index == 13) { CancelVehicleRecoveryContract("Контракт отменён."); ShowWork(); return; }
             if (index >= 1 && index <= 6)
             {
-                string[] jobs = { "Delivery Driver", "Taxi Driver", "Mechanic", "Truck Driver", "Bus Driver", "Tow Operator" };
+                string[] jobs = { "Курьер", "Водитель такси", "Механик", "Водитель грузовика", "Водитель автобуса", "Эвакуаторщик" };
                 _job = jobs[index - 1];
                 _shiftPayout = index == 3 ? 450 : (index == 2 ? 400 : (index == 4 || index == 5 ? 500 : 350));
-                SaveData(); ShowWork(); Notify("Occupation updated: " + _job + ". Employer marked on the map.");
+                SaveData(); ShowWork(); Notify("Профессия изменена: " + _job + ". Employer marked on the map.");
                 return;
             }
             if (index == 7)
@@ -654,47 +654,47 @@ namespace SHWEZOV.RP.Phone
                 float x, y;
                 GetEmployerLocation(out x, out y);
                 Function.Call(Hash.SET_NEW_WAYPOINT, x, y);
-                Notify("GPS set to the " + _job + " employer.");
+                Notify("GPS проложен к месту работы: " + _job + "");
                 return;
             }
-            if (index != 8) { Notify(_shiftActive ? "Follow the GPS route to the destination." : "Choose an occupation first."); return; }
+            if (index != 8) { Notify(_shiftActive ? "Следуй по маршруту GPS до точки назначения." : "Сначала выбери профессию."); return; }
 
             if (!_shiftActive)
             {
-                if (_job == "Безработный") { Notify("Choose an occupation first."); return; }
+                if (_job == "Безработный") { Notify("Сначала выбери профессию."); return; }
                 int slot = (Math.Abs(Game.GameTime / 1000) % Destinations.GetLength(0));
                 _shiftX = Destinations[slot, 0];
                 _shiftY = Destinations[slot, 1];
                 _shiftZ = Destinations[slot, 2];
-                _shiftPayout = _job == "Mechanic" ? 450 : (_job == "Taxi Driver" ? 400 : (_job == "Truck Driver" || _job == "Bus Driver" ? 500 : (_job == "Tow Operator" ? 425 : 350)));
+                _shiftPayout = _job == "Механик" ? 450 : (_job == "Водитель такси" ? 400 : (_job == "Водитель грузовика" || _job == "Водитель автобуса" ? 500 : (_job == "Эвакуаторщик" ? 425 : 350)));
                 _shiftActive = true;
                 Function.Call(Hash.SET_NEW_WAYPOINT, (float)_shiftX, (float)_shiftY);
                 SaveData();
                 ShowWork();
-                Notify(_job + " shift started. Follow the GPS marker.");
+                Notify(_job + "Смена началась. Следуй к отметке GPS.");
                 return;
             }
 
             float distance = Function.Call<float>(Hash.GET_DISTANCE_BETWEEN_COORDS,
                 Game.Player.Character.Position.X, Game.Player.Character.Position.Y, Game.Player.Character.Position.Z,
                 (float)_shiftX, (float)_shiftY, (float)_shiftZ, true);
-            if (distance > 35f) { Notify("Destination is " + (int)distance + " metres away."); return; }
+            if (distance > 35f) { Notify("До точки назначения " + (int)distance + " метров."); return; }
 
             Game.Player.Money += _shiftPayout;
             _experience += 25;
             if (_experience >= 100) { _experience -= 100; _level++; }
             _shiftActive = false;
-            _lastTransaction = _job + " payout $" + _shiftPayout;
+            _lastTransaction = _job + " оплата $" + _shiftPayout;
             SaveData();
             ShowWork();
-            Notify("Job complete: +$" + _shiftPayout + " and +25 XP.");
+            Notify("Задание выполнено: +$" + _shiftPayout + " и +25 опыта.");
         }
 
         private void StartVehicleRecoveryContract()
         {
             if (_recoveryActive || _recoveryPreparing)
             {
-                Notify("A vehicle recovery contract is already active. Finish or cancel it first.");
+                Notify("Контракт на перегон уже активен. Сначала заверши или отмени его.");
                 return;
             }
 
@@ -728,7 +728,7 @@ namespace SHWEZOV.RP.Phone
             _recoveryPrepareStarted = Game.GameTime;
             Function.Call((Hash)0x963D27A58DF860AC, _recoveryModel);
             ShowWork();
-            Notify("Contract received: find a parked " + _recoveryDisplayName + ". Search area marked on GPS. Do not take another vehicle.");
+            Notify("Контракт принят: найди припаркованный автомобиль " + _recoveryDisplayName + ". Район поиска отмечен на GPS. Не используй другую машину.");
         }
 
         private void UpdateVehicleRecovery()
@@ -740,7 +740,7 @@ namespace SHWEZOV.RP.Phone
                 if (!Function.Call<bool>((Hash)0x98A4EB5D89A0C952, _recoveryModel))
                 {
                     if (Game.GameTime - _recoveryPrepareStarted > 15000)
-                        CancelVehicleRecoveryContract("Target vehicle model failed to load. Contract cancelled.");
+                        CancelVehicleRecoveryContract("Не удалось загрузить модель целевого автомобиля. Контракт отменён.");
                     return;
                 }
 
@@ -749,7 +749,7 @@ namespace SHWEZOV.RP.Phone
                     _recoveryHeading, false, true);
                 if (_recoveryVehicle == 0)
                 {
-                    CancelVehicleRecoveryContract("Could not place the parked target vehicle. Contract cancelled.");
+                    CancelVehicleRecoveryContract("Не удалось разместить припаркованный автомобиль. Контракт отменён.");
                     return;
                 }
 
@@ -766,13 +766,13 @@ namespace SHWEZOV.RP.Phone
                 Function.Call(Hash.SET_NEW_WAYPOINT, _recoverySearchX, _recoverySearchY);
                 _recoveryPreparing = false; _recoveryActive = true; _recoveryPhase = 1;
                 Log("RECOVERY: parked target created: " + _recoveryModelName + " at search area.");
-                Notify("Target is parked and unoccupied. Find the " + _recoveryDisplayName + " inside the marked search zone.");
+                Notify("Целевой автомобиль припаркован и пуст. Найди " + _recoveryDisplayName + " в отмеченном районе поиска.");
                 return;
             }
 
             if (_recoveryVehicle == 0 || !Function.Call<bool>((Hash)0x7239B21A38F536BA, _recoveryVehicle))
             {
-                CancelVehicleRecoveryContract("Target vehicle is missing or destroyed. No payout.");
+                CancelVehicleRecoveryContract("Целевой автомобиль пропал или уничтожен. Выплата отменена.");
                 return;
             }
 
@@ -786,7 +786,7 @@ namespace SHWEZOV.RP.Phone
                     _recoverySearchBlip = 0;
                 }
                 Function.Call(Hash.SET_NEW_WAYPOINT, _recoveryDropX, _recoveryDropY);
-                Notify("Correct vehicle acquired. Deliver the " + _recoveryDisplayName + " to the marked drop-off.");
+                Notify("Ты нашёл нужный автомобиль. Доставь " + _recoveryDisplayName + " к отмеченной точке сдачи.");
                 SaveData();
                 return;
             }
@@ -804,17 +804,17 @@ namespace SHWEZOV.RP.Phone
                     _lastTransaction = "Vehicle recovery: " + _recoveryDisplayName + " +$" + _recoveryPayout;
                     _recoveryActive = false; _recoveryPhase = 0;
                     SaveData();
-                    Notify("Vehicle delivered. Contract paid: +$" + _recoveryPayout + " and +40 XP.");
+                    Notify("Автомобиль доставлен. Выплата: +$" + _recoveryPayout + " и +40 опыта.");
                 }
             }
         }
 
         private void ShowRecoveryStatus()
         {
-            if (_recoveryPreparing) Notify("Preparing target: " + _recoveryDisplayName + ". Keep the game running.");
-            else if (!_recoveryActive) Notify("No active vehicle recovery contract. Select Vehicle recovery in Employment.");
-            else if (_recoveryPhase == 1) Notify("SEARCH: find the parked, unoccupied " + _recoveryDisplayName + " inside the GPS search zone. It is not marked directly.");
-            else Notify("DELIVERY: drive the exact " + _recoveryDisplayName + " to the drop-off. Reward: $" + _recoveryPayout + ".");
+            if (_recoveryPreparing) Notify("Подготовка автомобиля: " + _recoveryDisplayName + ". Не закрывай игру.");
+            else if (!_recoveryActive) Notify("Нет активного контракта на перегон. Выбери его в разделе «Работа».");
+            else if (_recoveryPhase == 1) Notify("ПОИСК: найди пустой припаркованный автомобиль " + _recoveryDisplayName + " в районе GPS. Точная позиция не отмечена.");
+            else Notify("ДОСТАВКА: доставь именно " + _recoveryDisplayName + " к точке сдачи. Награда: $" + _recoveryPayout + ".");
         }
 
         private void CancelVehicleRecoveryContract(string reason)
@@ -833,18 +833,18 @@ namespace SHWEZOV.RP.Phone
         private void GetEmployerLocation(out float x, out float y)
         {
             x = -421f; y = -2789f;
-            if (_job == "Taxi Driver") { x = 895f; y = -179f; }
-            else if (_job == "Mechanic") { x = -356f; y = -134f; }
-            else if (_job == "Truck Driver") { x = 1200f; y = -3110f; }
-            else if (_job == "Bus Driver") { x = 454f; y = -600f; }
-            else if (_job == "Tow Operator") { x = -192f; y = -1162f; }
+            if (_job == "Водитель такси") { x = 895f; y = -179f; }
+            else if (_job == "Механик") { x = -356f; y = -134f; }
+            else if (_job == "Водитель грузовика") { x = 1200f; y = -3110f; }
+            else if (_job == "Водитель автобуса") { x = 454f; y = -600f; }
+            else if (_job == "Эвакуаторщик") { x = -192f; y = -1162f; }
         }
 
         private void CreateJobBlips()
         {
             try
             {
-                string[] names = { "Courier Depot", "Downtown Cab Co. - Taxi Jobs", "Los Santos Customs - Mechanic Jobs", "Port Freight - Trucking Jobs", "Bus Depot - Driver Jobs", "Tow Yard - Recovery Jobs", "Vehicle Recovery Contracts" };
+                string[] names = { "Курьерский центр", "Таксопарк — работа водителем", "Los Santos Customs — работа механиком", "Грузовой терминал — дальнобойщик", "Автобусный парк — водитель", "Автобаза — эвакуаторщик", "Контракты на перегон автомобилей" };
                 float[] xs = { -421f, 895f, -356f, 1200f, 454f, -192f, 1210f };
                 float[] ys = { -2789f, -179f, -134f, -3110f, -600f, -1162f, -3000f };
                 float[] zs = { 6f, 74f, 39f, 5f, 28f, 23f, 5f };
@@ -878,11 +878,11 @@ namespace SHWEZOV.RP.Phone
 
         private void ShowHousing()
         {
-            ResetMenu(Screen.Housing, "HOUSING");
-            _app.Menu.AddItem("Status: " + (_hasHome ? "Owner" : (_hasRoom ? "Tenant" : "Homeless")), PhoneIcon.Location);
-            _app.Menu.AddItem("Rent a room - $250 / day", PhoneIcon.Save);
-            _app.Menu.AddItem("Purchase starter home - $25,000", PhoneIcon.Bawsaq);
-            _app.Menu.AddItem("Set home GPS waypoint", PhoneIcon.Gps);
+            ResetMenu(Screen.Housing, "ЖИЛЬЁ");
+            _app.Menu.AddItem("Статус: " + (_hasHome ? "Владелец" : (_hasRoom ? "Арендатор" : "Без жилья")), PhoneIcon.Location);
+            _app.Menu.AddItem("Арендовать комнату — $250 в день", PhoneIcon.Save);
+            _app.Menu.AddItem("Купить стартовый дом — $25 000", PhoneIcon.Bawsaq);
+            _app.Menu.AddItem("Отметить жильё на GPS", PhoneIcon.Gps);
             _app.Menu.AddItem("День последней оплаты: " + (_rentPaidDay < 0 ? "не оплачен" : _rentPaidDay.ToString()), PhoneIcon.Calendar);
             _app.Menu.AddItem(_insideHome ? "Выйти из жилья" : "Войти в жильё (маркер у дома)", PhoneIcon.Location);
             _app.Menu.AddItem("Поставить текущую машину на парковку дома", PhoneIcon.Gang);
@@ -894,27 +894,27 @@ namespace SHWEZOV.RP.Phone
         {
             if (index == 1)
             {
-                if (Game.Player.Money < 250) { Notify("Room rent costs $250."); return; }
+                if (Game.Player.Money < 250) { Notify("Аренда комнаты стоит $250."); return; }
                 Game.Player.Money -= 250;
                 _hasRoom = true;
                 _hasHome = false;
                 _rentPaidDay = Function.Call<int>(Hash.GET_CLOCK_DAY_OF_MONTH);
-                _lastTransaction = "Room rent $250";
+                _lastTransaction = "Аренда комнаты $250";
                 SaveData();
                 ShowHousing();
-                Notify("Room rented for one in-game day.");
+                Notify("Комната арендована на один игровой день.");
             }
             else if (index == 2)
             {
-                if (_hasHome) { Notify("You already own a home."); return; }
-                if (Game.Player.Money < 25000) { Notify("Starter home costs $25,000."); return; }
+                if (_hasHome) { Notify("У тебя уже есть собственное жильё."); return; }
+                if (Game.Player.Money < 25000) { Notify("Покупка стартового дома стоит $25 000."); return; }
                 Game.Player.Money -= 25000;
                 _hasHome = true;
                 _hasRoom = false;
-                _lastTransaction = "Starter home purchase $25,000";
+                _lastTransaction = "Покупка стартового дома $25 000";
                 SaveData();
                 ShowHousing();
-                Notify("Starter home purchased. GPS location is available.");
+                Notify("Стартовый дом куплен. Адрес доступен на GPS.");
             }
             else if (index == 3)
             {
@@ -1060,13 +1060,13 @@ namespace SHWEZOV.RP.Phone
 
         private void ShowGarage()
         {
-            ResetMenu(Screen.Garage, "GARAGE / TRANSPORT");
-            _app.Menu.AddItem("Registered vehicle: " + _vehicleName, PhoneIcon.Gang);
-            _app.Menu.AddItem("Register current vehicle - $500", PhoneIcon.Ticked);
-            _app.Menu.AddItem("Repair current vehicle - $500", PhoneIcon.Bennys);
-            _app.Menu.AddItem("Refuel - $250", PhoneIcon.Save);
-            _app.Menu.AddItem("Set vehicle waypoint", PhoneIcon.Gps);
-            _app.Menu.AddItem("Driving licence: " + (_driversLicense ? "VALID" : "REQUIRED"), PhoneIcon.Checklist);
+            ResetMenu(Screen.Garage, "ГАРАЖ И ТРАНСПОРТ");
+            _app.Menu.AddItem("Зарегистрированный автомобиль: " + _vehicleName, PhoneIcon.Gang);
+            _app.Menu.AddItem("Зарегистрировать текущий автомобиль — $500", PhoneIcon.Ticked);
+            _app.Menu.AddItem("Починить автомобиль — $500", PhoneIcon.Bennys);
+            _app.Menu.AddItem("Заправить автомобиль — $250", PhoneIcon.Save);
+            _app.Menu.AddItem("Отметить автомобиль на GPS", PhoneIcon.Gps);
+            _app.Menu.AddItem("Водительское удостоверение: " + (_driversLicense ? "ДЕЙСТВУЕТ" : "ТРЕБУЕТСЯ"), PhoneIcon.Checklist);
             FinishMenu();
         }
 
@@ -1075,57 +1075,57 @@ namespace SHWEZOV.RP.Phone
             int vehicle = Function.Call<int>(Hash.GET_VEHICLE_PED_IS_IN, Game.Player.Character.Handle, false);
             if (index == 1)
             {
-                if (vehicle == 0) { Notify("Enter a vehicle first."); return; }
-                if (Game.Player.Money < 500) { Notify("Registration costs $500."); return; }
+                if (vehicle == 0) { Notify("Сначала сядь в автомобиль."); return; }
+                if (Game.Player.Money < 500) { Notify("Регистрация стоит $500."); return; }
                 int model = Function.Call<int>(Hash.GET_ENTITY_MODEL, vehicle);
                 _vehicleName = Function.Call<string>(Hash.GET_DISPLAY_NAME_FROM_VEHICLE_MODEL, model);
                 Game.Player.Money -= 500;
                 _hasVehicle = true;
                 _driversLicense = true;
-                _lastTransaction = "Vehicle registration $500";
+                _lastTransaction = "Регистрация автомобиля $500";
                 SaveData();
                 ShowGarage();
-                Notify("Vehicle registered: " + _vehicleName);
+                Notify("Автомобиль зарегистрирован: " + _vehicleName);
             }
             else if (index == 2)
             {
-                if (vehicle == 0) { Notify("Enter a vehicle first."); return; }
-                if (Game.Player.Money < 500) { Notify("Repair costs $500."); return; }
+                if (vehicle == 0) { Notify("Сначала сядь в автомобиль."); return; }
+                if (Game.Player.Money < 500) { Notify("Ремонт стоит $500."); return; }
                 Game.Player.Money -= 500;
                 Function.Call(Hash.SET_VEHICLE_FIXED, vehicle);
                 Function.Call(Hash.SET_VEHICLE_DIRT_LEVEL, vehicle, 0.0f);
-                _lastTransaction = "Vehicle repair $500";
+                _lastTransaction = "Ремонт автомобиля $500";
                 SaveData();
-                Notify("Vehicle repaired.");
+                Notify("Автомобиль отремонтирован.");
             }
             else if (index == 3)
             {
-                if (vehicle == 0) { Notify("Enter a vehicle first."); return; }
-                if (Game.Player.Money < 250) { Notify("Refuelling costs $250."); return; }
+                if (vehicle == 0) { Notify("Сначала сядь в автомобиль."); return; }
+                if (Game.Player.Money < 250) { Notify("Заправка стоит $250."); return; }
                 Game.Player.Money -= 250;
                 Function.Call((Hash)0xBA970511, vehicle, 100.0f);
-                _lastTransaction = "Refuel service $250";
+                _lastTransaction = "Оплата заправки $250";
                 SaveData();
-                Notify("Fuel service completed.");
+                Notify("Автомобиль заправлен.");
             }
             else if (index == 4)
             {
-                if (vehicle == 0) { Notify("No vehicle nearby."); return; }
+                if (vehicle == 0) { Notify("Рядом нет автомобиля."); return; }
                 Function.Call(Hash.SET_NEW_WAYPOINT, Game.Player.Character.Position.X, Game.Player.Character.Position.Y);
-                Notify("Current vehicle location marked.");
+                Notify("Местоположение автомобиля отмечено.");
             }
-            else Notify(_hasVehicle ? "Vehicle is registered to your character." : "No vehicle registration on file.");
+            else Notify(_hasVehicle ? "Автомобиль зарегистрирован на твоё имя." : "В профиле нет зарегистрированного автомобиля.");
         }
 
         private void ShowInventory()
         {
-            ResetMenu(Screen.Inventory, "INVENTORY / NEEDS");
-            _app.Menu.AddItem("Water bottles: " + _water, PhoneIcon.Attachment);
-            _app.Menu.AddItem("Basic food portions: " + _food, PhoneIcon.Bawsaq);
-            _app.Menu.AddItem("Drink water", PhoneIcon.Ticked);
-            _app.Menu.AddItem("Eat food", PhoneIcon.Ticked);
-            _app.Menu.AddItem("Hunger " + _hunger + "  Thirst " + _thirst + "  Energy " + _energy, PhoneIcon.Profile);
-            _app.Menu.AddItem("Find nearest 24/7 store", PhoneIcon.Bawsaq);
+            ResetMenu(Screen.Inventory, "ИНВЕНТАРЬ И ПОТРЕБНОСТИ");
+            _app.Menu.AddItem("Бутылки воды: " + _water, PhoneIcon.Attachment);
+            _app.Menu.AddItem("Порции еды: " + _food, PhoneIcon.Bawsaq);
+            _app.Menu.AddItem("Выпить воду", PhoneIcon.Ticked);
+            _app.Menu.AddItem("Поесть", PhoneIcon.Ticked);
+            _app.Menu.AddItem("Голод " + _hunger + "  Жажда " + _thirst + "  Energy " + _energy, PhoneIcon.Profile);
+            _app.Menu.AddItem("Найти ближайший магазин 24/7", PhoneIcon.Bawsaq);
             FinishMenu();
         }
 
@@ -1135,21 +1135,21 @@ namespace SHWEZOV.RP.Phone
         {
             if (index == 2)
             {
-                if (_water <= 0) { Notify("No water in inventory."); return; }
+                if (_water <= 0) { Notify("В инвентаре нет воды."); return; }
                 _water--;
                 _thirst = Math.Min(100, _thirst + 40);
-                SaveData(); ShowInventory(); Notify("You drank water.");
+                SaveData(); ShowInventory(); Notify("Ты выпил воду.");
             }
             else if (index == 3)
             {
-                if (_food <= 0) { Notify("No basic food in inventory."); return; }
+                if (_food <= 0) { Notify("В инвентаре нет еды."); return; }
                 _food--;
                 _hunger = Math.Min(100, _hunger + 35);
                 _energy = Math.Min(100, _energy + 5);
-                SaveData(); ShowInventory(); Notify("You ate a meal.");
+                SaveData(); ShowInventory(); Notify("Ты поел.");
             }
             else if (index == 4)
-                Notify("Hunger " + _hunger + ", thirst " + _thirst + ", energy " + _energy + ".");
+                Notify("Голод " + _hunger + ", thirst " + _thirst + ", energy " + _energy + ".");
             else if (index == 5)
             {
                 int nearest = FindNearestStore();
@@ -1157,19 +1157,19 @@ namespace SHWEZOV.RP.Phone
                 {
                     _selectedStore = nearest;
                     Function.Call(Hash.SET_NEW_WAYPOINT, StoreX[nearest], StoreY[nearest]);
-                    Notify("Nearest 24/7 marked on GPS: " + StoreNames[nearest] + ". Go there and open the store from the phone.");
+                    Notify("Ближайший магазин отмечен на GPS: " + StoreNames[nearest] + ". Подойди к нему и открой магазин через телефон.");
                 }
             }
         }
 
         private static readonly string[] StoreNames = {
-            "24/7 Innocence Blvd", "24/7 Strawberry", "24/7 Davis", "24/7 Grove Street",
-            "24/7 Vespucci Canals", "24/7 Vespucci Blvd", "24/7 Little Seoul",
-            "24/7 Rockford Hills", "24/7 Morningwood", "24/7 Del Perro",
-            "24/7 Downtown Vinewood", "24/7 Mirror Park", "24/7 East Vinewood",
-            "24/7 Tataviam", "24/7 El Rancho", "24/7 Cypress Flats",
-            "24/7 La Mesa", "24/7 Sandy Shores", "24/7 Harmony", "24/7 Grapeseed",
-            "24/7 Paleto Bay", "24/7 Chumash", "24/7 Banham Canyon", "24/7 Route 68"
+            "24/7 — Инносенс-бульвар", "24/7 — Строберри", "24/7 — Дэвис", "24/7 — Гроув-стрит",
+            "24/7 — каналы Веспуччи", "24/7 — бульвар Веспуччи", "24/7 — Маленький Сеул",
+            "24/7 — Рокфорд-Хиллз", "24/7 — Морнингвуд", "24/7 — Дель-Перро",
+            "24/7 — Вайнвуд", "24/7 — Миррор-Парк", "24/7 — Восточный Вайнвуд",
+            "24/7 — Татавиам", "24/7 — Эль-Ранчо", "24/7 — Сайпресс-Флэтс",
+            "24/7 — Ла-Меса", "24/7 — Сэнди-Шорс", "24/7 — Хармони", "24/7 — Грейпсид",
+            "24/7 — Палето-Бэй", "24/7 — Чумаш", "24/7 — каньон Банхам", "24/7 — трасса 68"
         };
         private static readonly float[] StoreX = {
             29f,  -47f,  -48f,   -6f, -1222f, -1487f, -706f, -148f,
@@ -1221,10 +1221,10 @@ namespace SHWEZOV.RP.Phone
 
         private void ShowStores()
         {
-            ResetMenu(Screen.Stores, "24/7 GROCERY STORES");
+            ResetMenu(Screen.Stores, "МАГАЗИНЫ 24/7");
             for (int i = 0; i < StoreNames.Length; i++)
-                _app.Menu.AddItem(StoreNames[i] + " - GPS", PhoneIcon.Bawsaq);
-            _app.Menu.AddItem("Open nearby 24/7 shop", PhoneIcon.Bawsaq);
+                _app.Menu.AddItem(StoreNames[i] + " — GPS", PhoneIcon.Bawsaq);
+            _app.Menu.AddItem("Открыть ближайший магазин", PhoneIcon.Bawsaq);
             FinishMenu();
         }
 
@@ -1240,7 +1240,7 @@ namespace SHWEZOV.RP.Phone
             if (index == StoreNames.Length)
             {
                 int nearest = FindNearestStore();
-                if (nearest < 0) { Notify("Store location unavailable."); return; }
+                if (nearest < 0) { Notify("Не удалось определить магазин."); return; }
                 float d = Function.Call<float>(Hash.GET_DISTANCE_BETWEEN_COORDS,
                     Game.Player.Character.Position.X, Game.Player.Character.Position.Y, Game.Player.Character.Position.Z,
                     StoreX[nearest], StoreY[nearest], 30f, true);
@@ -1248,7 +1248,7 @@ namespace SHWEZOV.RP.Phone
                 {
                     _selectedStore = nearest;
                     Function.Call(Hash.SET_NEW_WAYPOINT, StoreX[nearest], StoreY[nearest]);
-                    Notify("You are too far away. GPS set to " + StoreNames[nearest] + ".");
+                    Notify("Ты далеко от магазина. Маршрут построен к " + StoreNames[nearest] + ".");
                     return;
                 }
                 _selectedStore = nearest;
@@ -1260,14 +1260,14 @@ namespace SHWEZOV.RP.Phone
         {
             if (_selectedStore < 0 || _selectedStore >= StoreNames.Length) { ShowStores(); return; }
             ResetMenu(Screen.Shop, StoreNames[_selectedStore]);
-            _app.Menu.AddItem("Bottled water - $15", PhoneIcon.Attachment);
-            _app.Menu.AddItem("Sandwich - $45", PhoneIcon.Bawsaq);
-            _app.Menu.AddItem("Chips - $25", PhoneIcon.Attachment);
-            _app.Menu.AddItem("Soda - $20", PhoneIcon.Bawsaq);
-            _app.Menu.AddItem("Coffee - $30", PhoneIcon.Attachment);
-            _app.Menu.AddItem("Eat sandwich / chips", PhoneIcon.Ticked);
-            _app.Menu.AddItem("Drink water / soda / coffee", PhoneIcon.Ticked);
-            _app.Menu.AddItem("Inventory: W " + _water + " S " + _sandwich + " C " + _chips + " D " + _soda + " CF " + _coffee,
+            _app.Menu.AddItem("Вода — $15", PhoneIcon.Attachment);
+            _app.Menu.AddItem("Сэндвич — $45", PhoneIcon.Bawsaq);
+            _app.Menu.AddItem("Чипсы — $25", PhoneIcon.Attachment);
+            _app.Menu.AddItem("Газировка — $20", PhoneIcon.Bawsaq);
+            _app.Menu.AddItem("Кофе — $30", PhoneIcon.Attachment);
+            _app.Menu.AddItem("Съесть сэндвич или чипсы", PhoneIcon.Ticked);
+            _app.Menu.AddItem("Выпить воду, газировку или кофе", PhoneIcon.Ticked);
+            _app.Menu.AddItem("В инвентаре: вода " + _water + " S " + _sandwich + " C " + _chips + " D " + _soda + " CF " + _coffee,
                 PhoneIcon.Profile);
             FinishMenu();
         }
@@ -1277,7 +1277,7 @@ namespace SHWEZOV.RP.Phone
             int[] prices = { 15, 45, 25, 20, 30 };
             if (index >= 0 && index <= 4)
             {
-                if (Game.Player.Money < prices[index]) { Notify("Not enough cash."); return; }
+                if (Game.Player.Money < prices[index]) { Notify("Недостаточно наличных."); return; }
                 Game.Player.Money -= prices[index];
                 if (index == 0) _water++;
                 else if (index == 1) _sandwich++;
@@ -1287,25 +1287,25 @@ namespace SHWEZOV.RP.Phone
                 _lastTransaction = "24/7 purchase $" + prices[index];
                 SaveData();
                 ShowShop();
-                Notify("Purchase completed. Item added to inventory.");
+                Notify("Покупка завершена. Товар добавлен в инвентарь.");
             }
             else if (index == 5)
             {
-                if (_sandwich + _chips + _food <= 0) { Notify("No food in inventory."); return; }
+                if (_sandwich + _chips + _food <= 0) { Notify("В инвентаре нет еды."); return; }
                 if (_sandwich > 0) _sandwich--;
                 else if (_chips > 0) _chips--;
                 else _food--;
                 _hunger = Math.Min(100, _hunger + 35);
                 _energy = Math.Min(100, _energy + 5);
-                SaveData(); ShowShop(); Notify("You ate. Hunger restored.");
+                SaveData(); ShowShop(); Notify("Ты поел. Уровень голода восстановлен.");
             }
             else if (index == 6)
             {
-                if (_water + _soda + _coffee <= 0) { Notify("No drinks in inventory."); return; }
+                if (_water + _soda + _coffee <= 0) { Notify("В инвентаре нет напитков."); return; }
                 if (_water > 0) { _water--; _thirst = Math.Min(100, _thirst + 40); }
                 else if (_soda > 0) { _soda--; _thirst = Math.Min(100, _thirst + 35); _energy = Math.Min(100, _energy + 5); }
                 else { _coffee--; _thirst = Math.Min(100, _thirst + 15); _energy = Math.Min(100, _energy + 20); }
-                SaveData(); ShowShop(); Notify("Drink consumed. Needs updated.");
+                SaveData(); ShowShop(); Notify("Напиток использован. Потребности восстановлены.");
             }
         }
 
@@ -1333,13 +1333,13 @@ namespace SHWEZOV.RP.Phone
 
         private void ShowServices()
         {
-            ResetMenu(Screen.Services, "CITY SERVICES");
-            _app.Menu.AddItem("Call emergency services", PhoneIcon.Call);
-            _app.Menu.AddItem("Request mechanic", PhoneIcon.Bennys);
-            _app.Menu.AddItem("Request medical aid - $1,000", PhoneIcon.Location);
-            _app.Menu.AddItem("Pay police fine - $500", PhoneIcon.Sniper);
-            _app.Menu.AddItem("City information", PhoneIcon.Checklist);
-            _app.Menu.AddItem("Taxi: use the native GTA phone service", PhoneIcon.GangTaxi);
+            ResetMenu(Screen.Services, "ГОРОДСКИЕ СЛУЖБЫ");
+            _app.Menu.AddItem("Вызвать экстренные службы", PhoneIcon.Call);
+            _app.Menu.AddItem("Вызвать механика", PhoneIcon.Bennys);
+            _app.Menu.AddItem("Вызвать медика — $1 000", PhoneIcon.Location);
+            _app.Menu.AddItem("Оплатить штраф полиции — $500", PhoneIcon.Sniper);
+            _app.Menu.AddItem("Информация о городе", PhoneIcon.Checklist);
+            _app.Menu.AddItem("Такси — штатная служба GTA", PhoneIcon.GangTaxi);
             _app.Menu.AddItem("Last dispatch: " + _lastService, PhoneIcon.TextMessage);
             FinishMenu();
         }
@@ -1348,48 +1348,48 @@ namespace SHWEZOV.RP.Phone
         {
             if (index == 0)
             {
-                CallDispatch("Emergency services contacted. Your request is registered.");
-                Notify("Emergency request sent. NE RP Dispatch is calling.");
+                CallDispatch("Экстренный вызов зарегистрирован в диспетчерской Швецов RP.");
+                Notify("Запрос экстренной помощи зарегистрирован.");
             }
             else if (index == 1)
             {
-                CallDispatch("Mechanic requested. Stand by for assistance.");
-                Notify(_lastService + ". Dispatch notification sent.");
+                CallDispatch("Запрошен механик. Ожидай ответа диспетчерской.");
+                Notify(_lastService + ". Запрос передан диспетчерской.");
             }
             else if (index == 2)
             {
-                if (Game.Player.Money < 1000) { Notify("Medical service costs $1,000."); return; }
+                if (Game.Player.Money < 1000) { Notify("Медицинская помощь стоит $1 000."); return; }
                 Game.Player.Money -= 1000;
                 Game.Player.Character.Health = Game.Player.Character.MaxHealth;
-                _lastService = "Medical aid received";
-                CallDispatch("Medical assistance completed.");
-                _lastTransaction = "Medical service $1,000";
+                _lastService = "Медицинская помощь оказана";
+                CallDispatch("Медицинская помощь оказана.");
+                _lastTransaction = "Медицинская помощь $1 000";
                 SaveData();
-                Notify("Medical assistance completed.");
+                Notify("Медицинская помощь оказана.");
             }
             else if (index == 3)
             {
-                if (Game.Player.WantedLevel <= 0) { Notify("No outstanding police fine."); return; }
-                if (Game.Player.Money < 500) { Notify("Fine is $500."); return; }
+                if (Game.Player.WantedLevel <= 0) { Notify("У тебя нет неоплаченных штрафов."); return; }
+                if (Game.Player.Money < 500) { Notify("Штраф составляет $500."); return; }
                 Game.Player.Money -= 500;
-                _lastTransaction = "Police fine $500";
-                _lastService = "Police fine paid";
+                _lastTransaction = "Оплата штрафа полиции $500";
+                _lastService = "Штраф оплачен";
                 SaveData();
-                Notify("Fine paid. Wanted level remains until police lose sight of you.");
+                Notify("Штраф оплачен. Уровень розыска снизится, когда полиция потеряет тебя из виду.");
             }
-            else if (index == 4) Notify("Los Santos: city services, transport, medical and law enforcement.");
+            else if (index == 4) Notify("Лос-Сантос: городские службы, транспорт, медицина и полиция.");
             else if (index == 5) Notify("Последнее обращение: " + _lastService);
             else Notify("Такси вызывается через штатный контакт GTA.");
         }
 
         private void ShowSettings()
         {
-            ResetMenu(Screen.Settings, "NE RP SETTINGS");
-            _app.Menu.AddItem("HUD: " + (_hudEnabled ? "ON" : "OFF"), PhoneIcon.Settings1);
+            ResetMenu(Screen.Settings, "НАСТРОЙКИ ШВЕЦОВ RP");
+            _app.Menu.AddItem("Интерфейс: " + (_hudEnabled ? "ON" : "ВЫКЛ"), PhoneIcon.Settings1);
             _app.Menu.AddItem("Character name: " + _characterName, PhoneIcon.Profile);
-            _app.Menu.AddItem("Save profile now", PhoneIcon.Save);
-            _app.Menu.AddItem("Reset needs to 100", PhoneIcon.Ticked);
-            _app.Menu.AddItem("Exit NE RP to phone home", PhoneIcon.Save);
+            _app.Menu.AddItem("Сохранить профиль", PhoneIcon.Save);
+            _app.Menu.AddItem("Восстановить потребности до 100", PhoneIcon.Ticked);
+            _app.Menu.AddItem("Выйти из Швецов RP на главный экран телефона", PhoneIcon.Save);
             FinishMenu();
         }
 
@@ -1397,11 +1397,11 @@ namespace SHWEZOV.RP.Phone
 
         private void ShowRelationships()
         {
-            ResetMenu(Screen.Relationships, "RELATIONSHIPS");
-            _app.Menu.AddItem("Add relationship contact", PhoneIcon.Profile);
+            ResetMenu(Screen.Relationships, "ОТНОШЕНИЯ");
+            _app.Menu.AddItem("Добавить знакомого", PhoneIcon.Profile);
             for (int i = 0; i < _relationshipCount; i++)
-                _app.Menu.AddItem(_relationshipNames[i] + "  |  Trust " + _relationshipScores[i] + "/100", PhoneIcon.TextMessage);
-            _app.Menu.AddItem("Social profile: " + _characterName, PhoneIcon.Checklist);
+                _app.Menu.AddItem(_relationshipNames[i] + "  |  Доверие " + _relationshipScores[i] + "/100", PhoneIcon.TextMessage);
+            _app.Menu.AddItem("Социальный профиль: " + _characterName, PhoneIcon.Checklist);
             FinishMenu();
         }
 
@@ -1409,7 +1409,7 @@ namespace SHWEZOV.RP.Phone
         {
             if (index == 0)
             {
-                if (_relationshipCount >= _relationshipNames.Length) { Notify("Relationship list is full."); return; }
+                if (_relationshipCount >= _relationshipNames.Length) { Notify("Список знакомых заполнен."); return; }
                 BeginKeyboard(3);
                 return;
             }
@@ -1419,18 +1419,18 @@ namespace SHWEZOV.RP.Phone
                 ShowRelationshipDetail();
                 return;
             }
-            Notify("Relationships are saved with your character.");
+            Notify("Знакомые и уровень доверия сохраняются в профиле.");
         }
 
         private void ShowRelationshipDetail()
         {
             if (_selectedRelationship < 0 || _selectedRelationship >= _relationshipCount) { ShowRelationships(); return; }
-            ResetMenu(Screen.RelationshipDetail, "RELATIONSHIP");
-            _app.Menu.AddItem("Contact: " + _relationshipNames[_selectedRelationship], PhoneIcon.Profile);
-            _app.Menu.AddItem("Trust: " + _relationshipScores[_selectedRelationship] + "/100", PhoneIcon.Checklist);
-            _app.Menu.AddItem("Spend time together (+5)", PhoneIcon.Multiplayer);
-            _app.Menu.AddItem("Give a gift ($100, +10)", PhoneIcon.Save);
-            _app.Menu.AddItem("End relationship", PhoneIcon.Gang);
+            ResetMenu(Screen.RelationshipDetail, "ОТНОШЕНИЕ");
+            _app.Menu.AddItem("Контакт: " + _relationshipNames[_selectedRelationship], PhoneIcon.Profile);
+            _app.Menu.AddItem("Доверие: " + _relationshipScores[_selectedRelationship] + "/100", PhoneIcon.Checklist);
+            _app.Menu.AddItem("Провести время вместе (+5)", PhoneIcon.Multiplayer);
+            _app.Menu.AddItem("Подарить подарок ($100, +10)", PhoneIcon.Save);
+            _app.Menu.AddItem("Завершить отношения", PhoneIcon.Gang);
             FinishMenu();
         }
 
@@ -1440,15 +1440,15 @@ namespace SHWEZOV.RP.Phone
             if (index == 2)
             {
                 _relationshipScores[_selectedRelationship] = Math.Min(100, _relationshipScores[_selectedRelationship] + 5);
-                SaveData(); ShowRelationshipDetail(); Notify("Time spent together. Trust increased.");
+                SaveData(); ShowRelationshipDetail(); Notify("Вы провели время вместе. Доверие выросло.");
             }
             else if (index == 3)
             {
-                if (Game.Player.Money < 100) { Notify("A gift costs $100."); return; }
+                if (Game.Player.Money < 100) { Notify("Подарок стоит $100."); return; }
                 Game.Player.Money -= 100;
                 _relationshipScores[_selectedRelationship] = Math.Min(100, _relationshipScores[_selectedRelationship] + 10);
-                _lastTransaction = "Gift for " + _relationshipNames[_selectedRelationship] + " $100";
-                SaveData(); ShowRelationshipDetail(); Notify("Gift delivered. Trust increased.");
+                _lastTransaction = "Подарок для " + _relationshipNames[_selectedRelationship] + " $100";
+                SaveData(); ShowRelationshipDetail(); Notify("Подарок вручён. Доверие выросло.");
             }
             else if (index == 4)
             {
@@ -1461,22 +1461,22 @@ namespace SHWEZOV.RP.Phone
                 _relationshipNames[_relationshipCount] = null;
                 _relationshipScores[_relationshipCount] = 0;
                 _selectedRelationship = -1;
-                SaveData(); ShowRelationships(); Notify("Relationship removed.");
+                SaveData(); ShowRelationships(); Notify("Контакт удалён.");
             }
-            else Notify("Relationship details are saved locally.");
+            else Notify("Данные об отношениях сохранены.");
         }
 
         private void ShowCrime()
         {
-            ResetMenu(Screen.Crime, "CRIME / GANGS");
-            _app.Menu.AddItem("Affiliation: " + _gang, PhoneIcon.Gang);
-            _app.Menu.AddItem("Join Grove Street Families", PhoneIcon.Multiplayer);
-            _app.Menu.AddItem("Join Ballas", PhoneIcon.Gang);
-            _app.Menu.AddItem("Join Los Santos Vagos", PhoneIcon.Gang);
-            _app.Menu.AddItem("Street delivery: " + (_crimeRunActive ? "GPS ACTIVE" : "Start illegal run"), PhoneIcon.Gps);
-            _app.Menu.AddItem("Dirty cash: $" + _dirtyMoney, PhoneIcon.Bawsaq);
-            _app.Menu.AddItem("Launder $500 dirty cash -> $350 bank", PhoneIcon.Bawsaq);
-            _app.Menu.AddItem("Gang reputation: " + _gangReputation, PhoneIcon.Profile);
+            ResetMenu(Screen.Crime, "ПРЕСТУПНОСТЬ И БАНДЫ");
+            _app.Menu.AddItem("Принадлежность: " + _gang, PhoneIcon.Gang);
+            _app.Menu.AddItem("Вступить в Семью Гроув-стрит", PhoneIcon.Multiplayer);
+            _app.Menu.AddItem("Вступить в Баллас", PhoneIcon.Gang);
+            _app.Menu.AddItem("Вступить в Вагос", PhoneIcon.Gang);
+            _app.Menu.AddItem("Уличная доставка: " + (_crimeRunActive ? "GPS АКТИВЕН" : "Начать нелегальную доставку"), PhoneIcon.Gps);
+            _app.Menu.AddItem("Грязные деньги: $" + _dirtyMoney, PhoneIcon.Bawsaq);
+            _app.Menu.AddItem("Отмыть $500 грязных денег → $350 на счёт", PhoneIcon.Bawsaq);
+            _app.Menu.AddItem("Репутация банды: " + _gangReputation, PhoneIcon.Profile);
             FinishMenu();
         }
 
@@ -1487,11 +1487,11 @@ namespace SHWEZOV.RP.Phone
                 _gang = index == 1 ? "Grove Street Families" : (index == 2 ? "Ballas" : "Los Santos Vagos");
                 SaveData();
                 ShowCrime();
-                Notify("Gang affiliation set: " + _gang + ".");
+                Notify("Ты вступил в банду: " + _gang + ".");
             }
             else if (index == 4)
             {
-                if (_crimeRunActive) { Notify("Follow the active GPS route."); return; }
+                if (_crimeRunActive) { Notify("Следуй по активному маршруту GPS."); return; }
                 int slot = Math.Abs(Game.GameTime / 1000 + 3) % Destinations.GetLength(0);
                 _crimeX = Destinations[slot, 0];
                 _crimeY = Destinations[slot, 1];
@@ -1500,20 +1500,20 @@ namespace SHWEZOV.RP.Phone
                 Function.Call(Hash.SET_NEW_WAYPOINT, (float)_crimeX, (float)_crimeY);
                 SaveData();
                 ShowCrime();
-                Notify("Illegal delivery started. Reach the GPS destination.");
+                Notify("Нелегальная доставка началась. Доберись до точки GPS.");
             }
             else if (index == 6)
             {
-                if (_dirtyMoney < 500) { Notify("You need $500 dirty cash."); return; }
+                if (_dirtyMoney < 500) { Notify("Нужно $500 грязных денег."); return; }
                 _dirtyMoney -= 500;
                 _bankBalance += 350;
-                _lastTransaction = "Laundered $500 dirty cash into $350 bank";
+                _lastTransaction = "Отмыто $500 грязных денег. На счёт зачислено $350.";
                 SaveData();
                 ShowCrime();
-                Notify("Funds laundered. 30% commission charged.");
+                Notify("Деньги отмыты. Комиссия составила 30%.");
             }
-            else if (index == 7) Notify("Gang reputation: " + _gangReputation + ".");
-            else Notify("Choose a gang, run an illegal delivery, or launder dirty cash.");
+            else if (index == 7) Notify("Репутация банды: " + _gangReputation + ".");
+            else Notify("Выбери банду, начни нелегальную доставку или отмой грязные деньги.");
         }
 
         private void UpdateCrime()
@@ -1535,17 +1535,17 @@ namespace SHWEZOV.RP.Phone
                 Function.Call(Hash.SET_PLAYER_WANTED_LEVEL_NOW, Game.Player.Handle, false);
                 _stress = Math.Min(100, _stress + 15);
             }
-            _lastTransaction = "Illegal delivery +$600 dirty cash";
+            _lastTransaction = "Нелегальная доставка: +$600 грязными деньгами";
             SaveData();
-            Notify("Delivery complete: +$600 dirty cash, +15 XP.");
+            Notify("Доставка завершена: +$600 грязными деньгами, +15 опыта.");
         }
 
         private void HandleSettings(int index)
         {
-            if (index == 0) { _hudEnabled = !_hudEnabled; ShowSettings(); Notify("HUD " + (_hudEnabled ? "enabled." : "disabled.")); }
-            else if (index == 1) Notify("Character name editing will be added to the identity editor.");
-            else if (index == 2) { SaveData(); Notify("NE RP profile saved."); }
-            else if (index == 3) { _hunger = 100; _thirst = 100; _energy = 100; _stress = 0; SaveData(); ShowSettings(); Notify("Needs restored."); }
+            if (index == 0) { _hudEnabled = !_hudEnabled; ShowSettings(); Notify("HUD " + (_hudEnabled ? "включён." : "выключен.")); }
+            else if (index == 1) Notify("Редактор имени будет доступен в редакторе личности.");
+            else if (index == 2) { SaveData(); Notify("Профиль Швецов RP сохранён."); }
+            else if (index == 3) { _hunger = 100; _thirst = 100; _energy = 100; _stress = 0; SaveData(); ShowSettings(); Notify("Потребности восстановлены."); }
             else if (index == 4) { SaveData(); _app.RequestClose(); }
         }
 
