@@ -1208,7 +1208,7 @@ namespace SHWEZOV.RP.Phone
             _app.Menu.AddItem("Character name: " + _characterName, PhoneIcon.Profile);
             _app.Menu.AddItem("Save profile now", PhoneIcon.Save);
             _app.Menu.AddItem("Reset needs to 100", PhoneIcon.Ticked);
-            _app.Menu.AddItem("Exit NE RP to phone home", PhoneIcon.Exit);
+            _app.Menu.AddItem("Exit NE RP to phone home", PhoneIcon.Save);
             FinishMenu();
         }
 
