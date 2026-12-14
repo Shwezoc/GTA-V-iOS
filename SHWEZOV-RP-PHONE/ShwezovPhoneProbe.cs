@@ -36,6 +36,7 @@ namespace SHWEZOV.RP.Phone
         private int _crimeX, _crimeY, _crimeZ;
         private string _lastService = "No requests";
         private int _dispatchContact = -1;
+        private int _dispatchCallEndAt = -1;
 
         private static readonly int[,] Destinations = new int[,]
         {
@@ -71,6 +72,15 @@ namespace SHWEZOV.RP.Phone
             if (_app != null)
             {
                 appHome.Update();
+                appContacts.Update();
+                appIncomingCall.Update();
+                if (_dispatchContact >= 0 && appIncomingCall.JustAnswered(_dispatchContact))
+                    _dispatchCallEndAt = Game.GameTime + 8000;
+                if (_dispatchCallEndAt >= 0 && Game.GameTime >= _dispatchCallEndAt && appIncomingCall.IsInCall(_dispatchContact))
+                {
+                    appIncomingCall.EndCall();
+                    _dispatchCallEndAt = -1;
+                }
                 if (_app.IsOpen)
                 {
                     int selected;
@@ -277,7 +287,7 @@ namespace SHWEZOV.RP.Phone
         private void ShowDocuments()
         {
             ResetMenu(Screen.Documents, "DOCUMENTS");
-            _app.Menu.AddItem("Citizen ID: NE-" + Math.Abs(_characterName.GetHashCode()).ToString("000000"), PhoneIcon.Profile);
+            _app.Menu.AddItem("Citizen ID: NE-" + StableCitizenId().ToString("000000"), PhoneIcon.Profile);
             _app.Menu.AddItem("Driving licence: " + (_driversLicense ? "VALID" : "NOT ISSUED"), PhoneIcon.Gang);
             _app.Menu.AddItem("Vehicle registration: " + (_hasVehicle ? _vehicleName : "NONE"), PhoneIcon.Checklist);
             _app.Menu.AddItem("Residence: " + (_hasHome ? "PROPERTY OWNER" : (_hasRoom ? "RENTED ROOM" : "NO ADDRESS")), PhoneIcon.Location);
@@ -557,13 +567,13 @@ namespace SHWEZOV.RP.Phone
         {
             if (index == 0)
             {
-                _lastService = "Emergency services contacted";
-                Notify("Emergency call logged. Dispatch is local/offline in this build.");
+                CallDispatch("Emergency services contacted. Your request is registered.");
+                Notify("Emergency request sent. NE RP Dispatch is calling.");
             }
             else if (index == 1 || index == 2)
             {
-                _lastService = index == 1 ? "Taxi requested" : "Mechanic requested";
-                Notify(_lastService + ". GPS/dispatch integration is pending.");
+                CallDispatch(index == 1 ? "Taxi requested. Stand by for pickup." : "Mechanic requested. Stand by for assistance.");
+                Notify(_lastService + ". Dispatch notification sent.");
             }
             else if (index == 3)
             {
@@ -571,6 +581,7 @@ namespace SHWEZOV.RP.Phone
                 Game.Player.Money -= 1000;
                 Game.Player.Character.Health = Game.Player.Character.MaxHealth;
                 _lastService = "Medical aid received";
+                CallDispatch("Medical assistance completed.");
                 _lastTransaction = "Medical service $1,000";
                 SaveData();
                 Notify("Medical assistance completed.");
@@ -798,6 +809,32 @@ namespace SHWEZOV.RP.Phone
         }
 
         private static int Clamp(int value) { return Math.Max(0, Math.Min(100, value)); }
+
+        private int StableCitizenId()
+        {
+            unchecked
+            {
+                int hash = 17;
+                for (int i = 0; i < _characterName.Length; i++)
+                    hash = hash * 31 + _characterName[i];
+                return Math.Abs(hash % 1000000);
+            }
+        }
+
+        private void CallDispatch(string message)
+        {
+            _lastService = message;
+            try
+            {
+                appTextMessage.Send("NE RP Dispatch: " + message, MessageSender.Multiplayer);
+                if (_dispatchContact >= 0 && appIncomingCall.CanStartCall())
+                {
+                    appIncomingCall.StartCall(_dispatchContact);
+                    _dispatchCallEndAt = -1;
+                }
+            }
+            catch (Exception ex) { Log("DISPATCH-ERROR: " + ex.Message); }
+        }
 
         private void SaveData()
         {
