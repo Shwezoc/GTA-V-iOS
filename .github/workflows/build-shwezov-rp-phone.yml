@@ -1,0 +1,60 @@
+name: Build SHWEZOV RP Phone Mod
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout SHWEZOV repository
+        uses: actions/checkout@v4
+
+      - name: Checkout iFruit Jailbreak source
+        uses: actions/checkout@v4
+        with:
+          repository: sruckstar/iFruitJailbreak
+          path: vendor/iFruitJailbreak
+
+      - name: Prepare SHVDN reference for upstream project
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "vendor/SHDN 3.6.0" | Out-Null
+          Copy-Item "ScriptHookVDotNet3.dll" "vendor/SHDN 3.6.0/ScriptHookVDotNet3.dll"
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Build iFruit Jailbreak library
+        shell: pwsh
+        run: |
+          msbuild "vendor/iFruitJailbreak/iFruit Jailbreak.sln" /m /p:Configuration=Release /p:Platform="Any CPU" /verbosity:minimal
+          if (!(Test-Path "vendor/iFruitJailbreak/iFruit Jailbreak/bin/Release/iFruit Jailbreak.dll")) {
+            throw "iFruit Jailbreak.dll was not produced."
+          }
+
+      - name: Build SHWEZOV RP phone probe
+        shell: pwsh
+        run: |
+          msbuild "SHWEZOV-RP-PHONE/SHWEZOV-RP-PHONE.csproj" /m /p:Configuration=Release /verbosity:minimal
+          if (!(Test-Path "SHWEZOV-RP-PHONE/bin/Release/SHWEZOV-RP-PHONE.dll")) {
+            throw "SHWEZOV-RP-PHONE.dll was not produced."
+          }
+
+      - name: Assemble mod package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "dist/scripts" | Out-Null
+          Copy-Item "vendor/iFruitJailbreak/iFruit Jailbreak/bin/Release/iFruit Jailbreak.dll" "dist/scripts/"
+          Copy-Item "SHWEZOV-RP-PHONE/bin/Release/SHWEZOV-RP-PHONE.dll" "dist/scripts/"
+          Copy-Item "SHWEZOV-RP-PHONE/README.md" "dist/README-SHWEZOV-RP-PHONE.md"
+
+      - name: Upload GTA mod package
+        uses: actions/upload-artifact@v4
+        with:
+          name: SHWEZOV-RP-PHONE-test-build
+          path: dist/
+          if-no-files-found: error
