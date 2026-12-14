@@ -23,9 +23,18 @@ jobs:
           git clone --depth 1 https://github.com/sruckstar/iFruitJailbreak.git vendor/iFruitJailbreak
           New-Item -ItemType Directory -Force "vendor/iFruitJailbreak/SHDN 3.6.0" | Out-Null
           Copy-Item "ScriptHookVDotNet3.dll" "vendor/iFruitJailbreak/SHDN 3.6.0/ScriptHookVDotNet3.dll"
+          New-Item -ItemType Directory -Force "vendor/iFruitJailbreak/iFruit Jailbreak/Properties" | Out-Null
+          if (!(Test-Path "vendor/iFruitJailbreak/iFruit Jailbreak/Properties/AssemblyInfo.cs")) {
+            Set-Content "vendor/iFruitJailbreak/iFruit Jailbreak/Properties/AssemblyInfo.cs" @'
+          using System.Reflection;
+          [assembly: AssemblyTitle("iFruit Jailbreak")]
+          [assembly: AssemblyVersion("1.0.0.0")]
+          [assembly: AssemblyFileVersion("1.0.0.0")]
+          '@
+          }
       - name: Build iFruit Jailbreak
         shell: pwsh
-        run: msbuild "vendor/iFruitJailbreak/iFruit Jailbreak.sln" /m /p:Configuration=Release /p:Platform="Any CPU" /verbosity:minimal
+        run: msbuild "vendor/iFruitJailbreak/iFruit Jailbreak/iFruit Jailbreak.csproj" /m /p:Configuration=Release /p:Platform=AnyCPU /verbosity:minimal
       - name: Build NE RP
         shell: pwsh
         run: |
