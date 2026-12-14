@@ -34,7 +34,16 @@ jobs:
       - name: Build iFruit Jailbreak library
         shell: pwsh
         run: |
-          msbuild "vendor/iFruitJailbreak/iFruit Jailbreak.sln" /m /p:Configuration=Release /p:Platform="Any CPU" /verbosity:minimal
+          New-Item -ItemType Directory -Force -Path "vendor/iFruitJailbreak/iFruit Jailbreak/Properties" | Out-Null
+          @"
+          using System.Reflection;
+          using System.Runtime.InteropServices;
+          [assembly: AssemblyTitle("iFruit Jailbreak")]
+          [assembly: AssemblyVersion("1.0.0.0")]
+          [assembly: AssemblyFileVersion("1.0.0.0")]
+          [assembly: ComVisible(false)]
+          "@ | Set-Content -Encoding utf8 "vendor/iFruitJailbreak/iFruit Jailbreak/Properties/AssemblyInfo.cs"
+          msbuild "vendor/iFruitJailbreak/iFruit Jailbreak/iFruit Jailbreak.csproj" /m /p:Configuration=Release /verbosity:minimal
           if (!(Test-Path "vendor/iFruitJailbreak/iFruit Jailbreak/bin/Release/iFruit Jailbreak.dll")) {
             throw "iFruit Jailbreak.dll was not produced."
           }
