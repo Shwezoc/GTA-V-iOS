@@ -497,6 +497,11 @@ namespace SHWEZOV.RP.Phone
             ApplyCharacterAppearance();
             if (!_spawnPending) return;
             if (Game.Player.Character == null || !Game.Player.Character.Exists()) return;
+            if (_insideHome && !_homeIplRequested)
+            {
+                Function.Call(Hash.REQUEST_IPL, "apa_v_mp_h_01_a");
+                _homeIplRequested = true;
+            }
             Function.Call((Hash)0x239A3351AC1DA385, Game.Player.Character.Handle,
                 _savedX, _savedY, _savedZ, false, false, false);
             if (_cashRestorePending)
