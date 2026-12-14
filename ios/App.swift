@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import SceneKit
+import WebKit
 
 @main
 struct ShwezovGTAVApp: App {
@@ -12,6 +13,8 @@ struct ShwezovGTAVApp: App {
 }
 
 struct ContentView: View {
+    @State private var isPhoneOpen = false
+
     var body: some View {
         ZStack(alignment: .topLeading) {
             SceneKitGameView()
@@ -29,9 +32,101 @@ struct ContentView: View {
             .padding(.top, 54)
             .padding(.leading, 20)
             .allowsHitTesting(false)
+
+            if isPhoneOpen {
+                SDPhoneOverlay {
+                    isPhoneOpen = false
+                }
+                .ignoresSafeArea()
+                .zIndex(10)
+                .transition(.opacity)
+            } else {
+                VStack {
+                    Spacer()
+                    HStack {
+                        Spacer()
+                        Button {
+                            withAnimation(.easeOut(duration: 0.18)) {
+                                isPhoneOpen = true
+                            }
+                        } label: {
+                            Image(systemName: "iphone")
+                                .font(.system(size: 21, weight: .semibold))
+                                .foregroundStyle(.white)
+                                .frame(width: 56, height: 56)
+                                .background(.ultraThinMaterial, in: Circle())
+                                .overlay(Circle().stroke(.white.opacity(0.2), lineWidth: 1))
+                        }
+                        .accessibilityLabel("Open SHWEZOV PHONE")
+                        .padding(.trailing, 22)
+                        .padding(.bottom, 28)
+                    }
+                }
+                .zIndex(5)
+            }
         }
         .preferredColorScheme(.dark)
     }
+}
+
+private struct SDPhoneOverlay: View {
+    let onClose: () -> Void
+
+    var body: some View {
+        ZStack(alignment: .topTrailing) {
+            Color.black.opacity(0.96)
+            SDPhoneWebView()
+                .ignoresSafeArea()
+            Button(action: onClose) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 38, height: 38)
+                    .background(.black.opacity(0.62), in: Circle())
+                    .overlay(Circle().stroke(.white.opacity(0.22), lineWidth: 1))
+            }
+            .accessibilityLabel("Close phone")
+            .padding(.top, 54)
+            .padding(.trailing, 18)
+        }
+        .background(Color.black)
+    }
+}
+
+private struct SDPhoneWebView: UIViewRepresentable {
+    func makeUIView(context: Context) -> WKWebView {
+        let configuration = WKWebViewConfiguration()
+        configuration.allowsInlineMediaPlayback = true
+        let webView = WKWebView(frame: .zero, configuration: configuration)
+        webView.isOpaque = false
+        webView.backgroundColor = .clear
+        webView.scrollView.backgroundColor = .clear
+        webView.scrollView.bounces = false
+        webView.scrollView.isScrollEnabled = false
+        webView.scrollView.contentInsetAdjustmentBehavior = .never
+        webView.allowsBackForwardNavigationGestures = false
+        webView.isUserInteractionEnabled = true
+
+        if #available(iOS 16.4, *) {
+            webView.isInspectable = true
+        }
+
+        if let root = Bundle.main.resourceURL?.appendingPathComponent("SHWEZOV-PHONE", isDirectory: true) {
+            let index = root.appendingPathComponent("index.html")
+            if FileManager.default.fileExists(atPath: index.path) {
+                webView.loadFileURL(index, allowingReadAccessTo: root)
+            } else {
+                webView.loadHTMLString("""
+                <html><body style="margin:0;background:#101114;color:white;font:16px -apple-system;display:grid;place-items:center;height:100vh;text-align:center">
+                <div><h2>SHWEZOV PHONE UI missing</h2><p>Build the iOS target with the SD Phone web bundle.</p></div>
+                </body></html>
+                """, baseURL: nil)
+            }
+        }
+        return webView
+    }
+
+    func updateUIView(_ webView: WKWebView, context: Context) {}
 }
 
 struct SceneKitGameView: UIViewRepresentable {
