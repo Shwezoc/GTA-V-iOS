@@ -99,6 +99,12 @@ namespace SHWEZOV.RP.Phone
 
             if (_app != null)
             {
+                // Capture the phone's Back control before the native phone controller
+                // handles it. PhoneMenu still reads the disabled press and routes it
+                // through HandleBack(), keeping navigation inside NE RP.
+                if (_app.IsOpen)
+                    Function.Call(Hash.DISABLE_CONTROL_ACTION, 0, (int)Control.PhoneCancel, true);
+
                 appHome.Update();
                 appContacts.Update();
                 appIncomingCall.Update();
@@ -225,7 +231,10 @@ namespace SHWEZOV.RP.Phone
 
         private void HandleBack()
         {
-            if (_screen == Screen.Home || _screen == Screen.Welcome) { _app.RequestClose(); return; }
+            // Back is navigation inside NE RP, never an implicit exit to iFruit.
+            // Exiting the app is an explicit action in Settings.
+            if (_screen == Screen.Home) { ShowHome(); return; }
+            if (_screen == Screen.Welcome) { ShowWelcome(); return; }
             if (_screen == Screen.Creator) { ShowWelcome(); return; }
             if (_screen == Screen.Passport) { ShowHome(); return; }
             if (_screen == Screen.RelationshipDetail) { ShowRelationships(); return; }
@@ -1199,6 +1208,7 @@ namespace SHWEZOV.RP.Phone
             _app.Menu.AddItem("Character name: " + _characterName, PhoneIcon.Profile);
             _app.Menu.AddItem("Save profile now", PhoneIcon.Save);
             _app.Menu.AddItem("Reset needs to 100", PhoneIcon.Ticked);
+            _app.Menu.AddItem("Exit NE RP to phone home", PhoneIcon.Exit);
             FinishMenu();
         }
 
@@ -1355,6 +1365,7 @@ namespace SHWEZOV.RP.Phone
             else if (index == 1) Notify("Character name editing will be added to the identity editor.");
             else if (index == 2) { SaveData(); Notify("NE RP profile saved."); }
             else if (index == 3) { _hunger = 100; _thirst = 100; _energy = 100; _stress = 0; SaveData(); ShowSettings(); Notify("Needs restored."); }
+            else if (index == 4) { SaveData(); _app.RequestClose(); }
         }
 
         private void UpdateStoryMarkers()
