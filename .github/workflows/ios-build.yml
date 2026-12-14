@@ -2,12 +2,37 @@ name: iOS IPA Build
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 jobs:
   build:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: sd-phone/package-lock.json
+      - name: Checkout SD Phone frontend
+        uses: actions/checkout@v4
+        with:
+          repository: Samuels-Development/sd-phone
+          path: sd-phone
+      - name: Build original SD Phone demo frontend
+        working-directory: sd-phone
+        run: |
+          npm ci
+          npm run build:demo
+      - name: Bundle SD Phone into iOS app resources
+        run: |
+          set -e
+          test -f sd-phone/web/build-demo/index.html
+          mkdir -p ios/Resources
+          rm -rf ios/Resources/SHWEZOV-PHONE
+          cp -R sd-phone/web/build-demo ios/Resources/SHWEZOV-PHONE
+          cp sd-phone/LICENSE ios/Resources/SHWEZOV-PHONE-LICENSE
       - name: Build iOS app
         run: |
           xcodebuild -project ios/ShwezovGTAV.xcodeproj -scheme ShwezovGTAV -sdk iphoneos -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Game.xcarchive" CODE_SIGNING_ALLOWED=NO archive
@@ -16,6 +41,7 @@ jobs:
           set -e
           APP="$RUNNER_TEMP/Game.xcarchive/Products/Applications/ShwezovGTAV.app"
           test -d "$APP"
+          test -f "$APP/SHWEZOV-PHONE/index.html"
           mkdir -p Payload
           cp -R "$APP" Payload/
           zip -qry ShwezovGTAV.ipa Payload
