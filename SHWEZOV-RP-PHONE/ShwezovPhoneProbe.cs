@@ -444,7 +444,7 @@ namespace SHWEZOV.RP.Phone
                 if (vehicle == 0) { Notify("Enter a vehicle first."); return; }
                 if (Game.Player.Money < 250) { Notify("Refuelling costs $250."); return; }
                 Game.Player.Money -= 250;
-                Function.Call(Hash.SET_VEHICLE_PETROL_TANK_HEALTH, vehicle, 1000.0f);
+                Function.Call(Hash.SET_VEHICLE_FUEL_LEVEL, vehicle, 100.0f);
                 _lastTransaction = "Refuel service $250";
                 SaveData();
                 Notify("Fuel service completed.");
@@ -623,7 +623,7 @@ namespace SHWEZOV.RP.Phone
             int month = Function.Call<int>(Hash.GET_CLOCK_MONTH);
             string zone = Function.Call<string>(Hash.GET_NAME_OF_ZONE,
                 Game.Player.Character.Position.X, Game.Player.Character.Position.Y, Game.Player.Character.Position.Z);
-            string area = Function.Call<string>(Hash.GET_LABEL_TEXT, zone);
+            string area = Game.GetLocalizedString(zone);
             if (string.IsNullOrEmpty(area) || area == "NULL") area = "LOS SANTOS";
             string hud = "NE RP   |   " + day.ToString("00") + "/" + month.ToString("00") + " " +
                 hour.ToString("00") + ":" + minute.ToString("00") + "   |   " + area +
