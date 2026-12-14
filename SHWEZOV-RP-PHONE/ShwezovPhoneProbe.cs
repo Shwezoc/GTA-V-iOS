@@ -12,7 +12,7 @@ namespace SHWEZOV.RP.Phone
         private enum Screen
         {
             Welcome, Creator, Passport, Home, Character, Wallet, Documents, Work, Housing,
-            Garage, Inventory, Contacts, Services, Settings, Crime, Relationships
+            Garage, Inventory, Contacts, Services, Settings, Crime, Relationships, RelationshipDetail
         }
 
         private PhoneApp _app;
@@ -26,7 +26,9 @@ namespace SHWEZOV.RP.Phone
         private int _age = 21, _citizenId, _cashBalance = 1000;
         private string _gender = "Male", _nationality = "American";
         private bool _characterCreated, _keyboardPending, _modelRequested, _modelApplied, _spawnPending, _cashRestorePending;
-        private int _keyboardField;
+        private int _keyboardField, _lastStorySweep, _selectedRelationship = -1, _relationshipCount;
+        private readonly string[] _relationshipNames = new string[5];
+        private readonly int[] _relationshipScores = new int[5];
         private float _savedX = 1854f, _savedY = 3686f, _savedZ = 34f;
         private int _level = 1, _experience, _bankBalance = 500, _dirtyMoney;
         private string _job = "Unemployed", _lastTransaction = "Account created";
@@ -74,6 +76,7 @@ namespace SHWEZOV.RP.Phone
             UpdateKeyboard();
             UpdateCharacterModel();
             RestoreCharacterSpawn();
+            UpdateStoryMarkers();
             UpdateNeeds();
             UpdateShift();
             UpdateCrime();
@@ -198,6 +201,7 @@ namespace SHWEZOV.RP.Phone
                 case Screen.Settings: HandleSettings(index); break;
                 case Screen.Crime: HandleCrime(index); break;
                 case Screen.Relationships: HandleRelationships(index); break;
+                case Screen.RelationshipDetail: HandleRelationshipDetail(index); break;
             }
         }
 
@@ -206,6 +210,7 @@ namespace SHWEZOV.RP.Phone
             if (_screen == Screen.Home || _screen == Screen.Welcome) { _app.RequestClose(); return; }
             if (_screen == Screen.Creator) { ShowWelcome(); return; }
             if (_screen == Screen.Passport) { ShowDocuments(); return; }
+            if (_screen == Screen.RelationshipDetail) { ShowRelationships(); return; }
             ShowHome();
         }
 
@@ -304,9 +309,19 @@ namespace SHWEZOV.RP.Phone
             string value = Function.Call<string>((Hash)0x8362B09B91893647);
             if (string.IsNullOrEmpty(value)) { ShowCreator(); return; }
             value = value.Trim();
-            if (_keyboardField == 1) _firstName = value.Length > 20 ? value.Substring(0, 20) : value;
-            else if (_keyboardField == 2) _lastName = value.Length > 20 ? value.Substring(0, 20) : value;
-            ShowCreator();
+            if (_keyboardField == 1) { _firstName = value.Length > 20 ? value.Substring(0, 20) : value; ShowCreator(); }
+            else if (_keyboardField == 2) { _lastName = value.Length > 20 ? value.Substring(0, 20) : value; ShowCreator(); }
+            else if (_keyboardField == 3)
+            {
+                if (_relationshipCount < _relationshipNames.Length)
+                {
+                    _relationshipNames[_relationshipCount] = value.Length > 24 ? value.Substring(0, 24) : value;
+                    _relationshipScores[_relationshipCount] = 0;
+                    _relationshipCount++;
+                    SaveData();
+                }
+                ShowRelationships();
+            }
         }
 
         private void CreateCharacter()
@@ -790,16 +805,72 @@ namespace SHWEZOV.RP.Phone
         private void ShowRelationships()
         {
             ResetMenu(Screen.Relationships, "RELATIONSHIPS");
-            _app.Menu.AddItem("Social profile: " + _characterName, PhoneIcon.Profile);
-            _app.Menu.AddItem("Contacts are managed by the native phone", PhoneIcon.TextMessage);
-            _app.Menu.AddItem("Relationship progression: RP world", PhoneIcon.Multiplayer);
+            _app.Menu.AddItem("Add relationship contact", PhoneIcon.Profile);
+            for (int i = 0; i < _relationshipCount; i++)
+                _app.Menu.AddItem(_relationshipNames[i] + "  |  Trust " + _relationshipScores[i] + "/100", PhoneIcon.TextMessage);
+            _app.Menu.AddItem("Social profile: " + _characterName, PhoneIcon.Checklist);
             FinishMenu();
         }
 
         private void HandleRelationships(int index)
         {
-            if (index == 0) Notify("Your social identity is linked to citizen ID NE-" + _citizenId.ToString("000000") + ".");
-            else Notify("Native phone contacts remain available. Persistent relationship progression is a separate system layer.");
+            if (index == 0)
+            {
+                if (_relationshipCount >= _relationshipNames.Length) { Notify("Relationship list is full."); return; }
+                BeginKeyboard(3);
+                return;
+            }
+            if (index > 0 && index <= _relationshipCount)
+            {
+                _selectedRelationship = index - 1;
+                ShowRelationshipDetail();
+                return;
+            }
+            Notify("Relationships are saved with your character.");
+        }
+
+        private void ShowRelationshipDetail()
+        {
+            if (_selectedRelationship < 0 || _selectedRelationship >= _relationshipCount) { ShowRelationships(); return; }
+            ResetMenu(Screen.RelationshipDetail, "RELATIONSHIP");
+            _app.Menu.AddItem("Contact: " + _relationshipNames[_selectedRelationship], PhoneIcon.Profile);
+            _app.Menu.AddItem("Trust: " + _relationshipScores[_selectedRelationship] + "/100", PhoneIcon.Checklist);
+            _app.Menu.AddItem("Spend time together (+5)", PhoneIcon.Multiplayer);
+            _app.Menu.AddItem("Give a gift ($100, +10)", PhoneIcon.Save);
+            _app.Menu.AddItem("End relationship", PhoneIcon.Gang);
+            FinishMenu();
+        }
+
+        private void HandleRelationshipDetail(int index)
+        {
+            if (_selectedRelationship < 0 || _selectedRelationship >= _relationshipCount) { ShowRelationships(); return; }
+            if (index == 2)
+            {
+                _relationshipScores[_selectedRelationship] = Math.Min(100, _relationshipScores[_selectedRelationship] + 5);
+                SaveData(); ShowRelationshipDetail(); Notify("Time spent together. Trust increased.");
+            }
+            else if (index == 3)
+            {
+                if (Game.Player.Money < 100) { Notify("A gift costs $100."); return; }
+                Game.Player.Money -= 100;
+                _relationshipScores[_selectedRelationship] = Math.Min(100, _relationshipScores[_selectedRelationship] + 10);
+                _lastTransaction = "Gift for " + _relationshipNames[_selectedRelationship] + " $100";
+                SaveData(); ShowRelationshipDetail(); Notify("Gift delivered. Trust increased.");
+            }
+            else if (index == 4)
+            {
+                for (int i = _selectedRelationship; i < _relationshipCount - 1; i++)
+                {
+                    _relationshipNames[i] = _relationshipNames[i + 1];
+                    _relationshipScores[i] = _relationshipScores[i + 1];
+                }
+                _relationshipCount--;
+                _relationshipNames[_relationshipCount] = null;
+                _relationshipScores[_relationshipCount] = 0;
+                _selectedRelationship = -1;
+                SaveData(); ShowRelationships(); Notify("Relationship removed.");
+            }
+            else Notify("Relationship details are saved locally.");
         }
 
         private void ShowCrime()
@@ -882,6 +953,25 @@ namespace SHWEZOV.RP.Phone
             else if (index == 1) Notify("Character name editing will be added to the identity editor.");
             else if (index == 2) { SaveData(); Notify("NE RP profile saved."); }
             else if (index == 3) { _hunger = 100; _thirst = 100; _energy = 100; _stress = 0; SaveData(); ShowSettings(); Notify("Needs restored."); }
+        }
+
+        private void UpdateStoryMarkers()
+        {
+            if (Game.GameTime - _lastStorySweep < 3000) return;
+            _lastStorySweep = Game.GameTime;
+            // Hide story-character, stranger and mission-only map icons. This does not terminate Rockstar mission scripts.
+            int[] sprites = { 76, 78, 79, 86, 88, 89, 112, 120, 123, 124, 149, 205, 206,
+                281, 282, 283, 284, 293, 294, 295, 352, 355, 381, 382, 383, 384, 385,
+                386, 387, 388, 389, 400 };
+            for (int i = 0; i < sprites.Length; i++)
+            {
+                int blip = Function.Call<int>((Hash)0x1BEDE233E6CD2A1F, sprites[i]);
+                while (blip != 0)
+                {
+                    Function.Call((Hash)0x9029B2F3DA924928, blip, 0);
+                    blip = Function.Call<int>((Hash)0x14F96AA50D6FBEA7, sprites[i]);
+                }
+            }
         }
 
         private void UpdateNeeds()
@@ -976,6 +1066,9 @@ namespace SHWEZOV.RP.Phone
                     else if (key == "CharacterCreated" && bool.TryParse(value, out b)) _characterCreated = b;
                     else if (key == "CitizenId" && int.TryParse(value, out n)) _citizenId = Math.Max(0, n);
                     else if (key == "Cash" && int.TryParse(value, out n)) { _cashBalance = Math.Max(0, n); _cashRestorePending = true; }
+                    else if (key == "RelationshipCount" && int.TryParse(value, out n)) _relationshipCount = Math.Max(0, Math.Min(_relationshipNames.Length, n));
+                    else if (key.StartsWith("RelName") && int.TryParse(key.Substring(7), out n) && n >= 0 && n < _relationshipNames.Length) _relationshipNames[n] = value;
+                    else if (key.StartsWith("RelScore") && int.TryParse(key.Substring(8), out n) && n >= 0 && n < _relationshipScores.Length && int.TryParse(value, out _relationshipScores[n])) _relationshipScores[n] = Clamp(_relationshipScores[n]);
                     else if (key == "SavedX" && float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out _savedX)) { }
                     else if (key == "SavedY" && float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out _savedY)) { }
                     else if (key == "SavedZ" && float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out _savedZ)) { }
@@ -1016,9 +1109,10 @@ namespace SHWEZOV.RP.Phone
         {
             unchecked
             {
+                string identity = (_firstName ?? "") + "|" + (_lastName ?? "") + "|" + _age + "|" + _gender;
                 int hash = 17;
-                for (int i = 0; i < _characterName.Length; i++)
-                    hash = hash * 31 + _characterName[i];
+                for (int i = 0; i < identity.Length; i++)
+                    hash = hash * 31 + identity[i];
                 return Math.Abs(hash % 1000000);
             }
         }
@@ -1055,6 +1149,12 @@ namespace SHWEZOV.RP.Phone
                     "SavedX=" + _savedX.ToString(CultureInfo.InvariantCulture),
                     "SavedY=" + _savedY.ToString(CultureInfo.InvariantCulture),
                     "SavedZ=" + _savedZ.ToString(CultureInfo.InvariantCulture),
+                    "RelationshipCount=" + _relationshipCount,
+                    "RelName0=" + (_relationshipNames[0] ?? ""), "RelScore0=" + _relationshipScores[0],
+                    "RelName1=" + (_relationshipNames[1] ?? ""), "RelScore1=" + _relationshipScores[1],
+                    "RelName2=" + (_relationshipNames[2] ?? ""), "RelScore2=" + _relationshipScores[2],
+                    "RelName3=" + (_relationshipNames[3] ?? ""), "RelScore3=" + _relationshipScores[3],
+                    "RelName4=" + (_relationshipNames[4] ?? ""), "RelScore4=" + _relationshipScores[4],
                     "Level=" + _level, "XP=" + _experience,
                     "Bank=" + _bankBalance, "Dirty=" + _dirtyMoney, "Job=" + _job,
                     "LastTransaction=" + _lastTransaction, "Hunger=" + _hunger,
