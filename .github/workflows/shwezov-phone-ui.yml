@@ -1,0 +1,58 @@
+name: Build SHWEZOV PHONE UI
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "SHWEZOV-PHONE/**"
+      - ".github/workflows/shwezov-phone-ui.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-ui:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout port repository
+        uses: actions/checkout@v4
+      - name: Checkout upstream SD Phone
+        uses: actions/checkout@v4
+        with:
+          repository: Samuels-Development/sd-phone
+          ref: main
+          path: upstream-sd-phone
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: upstream-sd-phone/web/package-lock.json
+      - name: Install dependencies
+        working-directory: upstream-sd-phone/web
+        run: npm ci
+      - name: Build original SD Phone demo UI
+        working-directory: upstream-sd-phone/web
+        run: npm run build:demo
+      - name: Assemble package
+        run: |
+          mkdir -p package/SHWEZOV-PHONE
+          cp -R upstream-sd-phone/web/build-demo package/SHWEZOV-PHONE/web
+          cp upstream-sd-phone/LICENSE package/SHWEZOV-PHONE/LICENSE
+          cp SHWEZOV-PHONE/README.md package/SHWEZOV-PHONE/README.md
+          cat > package/SHWEZOV-PHONE/BUILD-INFO.txt <<'EOF'
+          SHWEZOV PHONE UI package
+          Source: Samuels-Development/sd-phone
+          Build: upstream npm run build:demo
+          Runtime: browser/WebKit frontend only; not injected into VPORT.
+          The demo mode uses local sample data. FiveM server features are not connected.
+          EOF
+          cd package
+          zip -qr ../SHWEZOV-PHONE-UI.zip SHWEZOV-PHONE
+      - name: Upload UI package
+        uses: actions/upload-artifact@v4
+        with:
+          name: SHWEZOV-PHONE-UI
+          path: SHWEZOV-PHONE-UI.zip
+          if-no-files-found: error
+          retention-days: 30
