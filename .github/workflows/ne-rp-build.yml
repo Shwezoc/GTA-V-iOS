@@ -8,6 +8,9 @@ on:
       - "SHWEZOV-RP-PHONE/**"
       - ".github/workflows/ne-rp-build.yml"
       - "ScriptHookVDotNet3.dll"
+  pull_request:
+    branches:
+      - feature/shwezov-rp-phone-ift
   workflow_dispatch:
 
 permissions:
