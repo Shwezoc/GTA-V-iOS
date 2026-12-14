@@ -1,6 +1,13 @@
 name: NE RP phone mod build
 
 on:
+  push:
+    branches:
+      - feature/ne-rp-phone-core
+    paths:
+      - "SHWEZOV-RP-PHONE/**"
+      - ".github/workflows/ne-rp-build.yml"
+      - "ScriptHookVDotNet3.dll"
   pull_request:
     branches:
       - feature/shwezov-rp-phone-ift
@@ -24,21 +31,18 @@ jobs:
           New-Item -ItemType Directory -Force "vendor/iFruitJailbreak/SHDN 3.6.0" | Out-Null
           Copy-Item "ScriptHookVDotNet3.dll" "vendor/iFruitJailbreak/SHDN 3.6.0/ScriptHookVDotNet3.dll"
           New-Item -ItemType Directory -Force "vendor/iFruitJailbreak/iFruit Jailbreak/Properties" | Out-Null
-          if (!(Test-Path "vendor/iFruitJailbreak/iFruit Jailbreak/Properties/AssemblyInfo.cs")) {
-            Set-Content "vendor/iFruitJailbreak/iFruit Jailbreak/Properties/AssemblyInfo.cs" @'
-          using System.Reflection;
-          [assembly: AssemblyTitle("iFruit Jailbreak")]
-          [assembly: AssemblyVersion("1.0.0.0")]
-          [assembly: AssemblyFileVersion("1.0.0.0")]
-          '@
-          }
-      - name: Build iFruit Jailbreak
+          @(
+            'using System.Reflection;'
+            '[assembly: System.Reflection.AssemblyVersion("1.0.0.0")]'
+            '[assembly: System.Reflection.AssemblyFileVersion("1.0.0.0")]'
+          ) | Set-Content "vendor/iFruitJailbreak/iFruit Jailbreak/Properties/AssemblyInfo.cs"
+      - name: Build iFruit Jailbreak core
         shell: pwsh
         run: msbuild "vendor/iFruitJailbreak/iFruit Jailbreak/iFruit Jailbreak.csproj" /m /p:Configuration=Release /p:Platform=AnyCPU /verbosity:minimal
       - name: Build NE RP
         shell: pwsh
         run: |
-          msbuild "SHWEZOV-RP-PHONE/SHWEZOV-RP-PHONE.csproj" /m /p:Configuration=Release /p:Platform="Any CPU" /verbosity:minimal
+          msbuild "SHWEZOV-RP-PHONE/SHWEZOV-RP-PHONE.csproj" /m /p:Configuration=Release /p:Platform=AnyCPU /verbosity:minimal
           if (!(Test-Path "SHWEZOV-RP-PHONE/bin/Release/NE-RP.dll")) { throw "NE-RP.dll was not produced" }
       - name: Package mod
         shell: pwsh
