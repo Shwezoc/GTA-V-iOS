@@ -660,7 +660,7 @@ namespace SHWEZOV.RP.Phone
                 string[] jobs = { "Курьер", "Водитель такси", "Механик", "Водитель грузовика", "Водитель автобуса", "Эвакуаторщик" };
                 _job = jobs[index - 1];
                 _shiftPayout = index == 3 ? 450 : (index == 2 ? 400 : (index == 4 || index == 5 ? 500 : 350));
-                SaveData(); ShowWork(); Notify("Профессия изменена: " + _job + ". Employer marked on the map.");
+                SaveData(); ShowWork(); Notify("Профессия изменена: " + _job + ". Место работы отмечено на карте.");
                 return;
             }
             if (index == 7)
@@ -1556,7 +1556,7 @@ namespace SHWEZOV.RP.Phone
 
         private void HandleSettings(int index)
         {
-            if (index == 0) { _hudEnabled = !_hudEnabled; ShowSettings(); Notify("HUD " + (_hudEnabled ? "включён." : "выключен.")); }
+            if (index == 0) { _hudEnabled = !_hudEnabled; ShowSettings(); Notify("Интерфейс " + (_hudEnabled ? "включён." : "выключен.")); }
             else if (index == 1) Notify("Редактор имени будет доступен в редакторе личности.");
             else if (index == 2) { SaveData(); Notify("Профиль Швецов RP сохранён."); }
             else if (index == 3) { _hunger = 100; _thirst = 100; _energy = 100; _stress = 0; SaveData(); ShowSettings(); Notify("Потребности восстановлены."); }
@@ -1629,22 +1629,41 @@ namespace SHWEZOV.RP.Phone
                 Game.Player.Character.Position.X, Game.Player.Character.Position.Y, Game.Player.Character.Position.Z);
             string area = Game.GetLocalizedString(zone);
             if (string.IsNullOrEmpty(area) || area == "NULL") area = "ЛОС-САНТОС";
-            string hud = "ШВЕЦОВ RP   |   " + day.ToString("00") + "/" + month.ToString("00") + " " +
-                hour.ToString("00") + ":" + minute.ToString("00") + "   |   " + area +
-                "   |   $" + Game.Player.Money.ToString("N0", CultureInfo.InvariantCulture) +
-                "   |   БАНК $" + _bankBalance.ToString("N0", CultureInfo.InvariantCulture) +
-                "   |   ЗДОРОВЬЕ " + Game.Player.Character.Health + "   |   ГОЛОД " + _hunger + " ЖАЖДА " + _thirst +
-                "   |   УР. " + _level + "   |   РОЗЫСК " + Game.Player.WantedLevel;
+            string hud = "ШВЕЦОВ RP  •  " + day.ToString("00") + "/" + month.ToString("00") + "  " +
+                hour.ToString("00") + ":" + minute.ToString("00") + "  •  " + area +
+                "  •  НАЛИЧНЫЕ $" + Game.Player.Money.ToString("N0", CultureInfo.InvariantCulture) +
+                "  •  БАНК $" + _bankBalance.ToString("N0", CultureInfo.InvariantCulture) +
+                "  •  ЗДОРОВЬЕ " + Game.Player.Character.Health +
+                "  •  УРОВЕНЬ " + _level + "  •  РОЗЫСК " + Game.Player.WantedLevel;
 
-            Function.Call(Hash.DRAW_RECT, 0.5f, 0.968f, 0.965f, 0.044f, 8, 10, 15, 155);
+            Function.Call(Hash.DRAW_RECT, 0.5f, 0.947f, 0.94f, 0.092f, 8, 10, 15, 185);
+            DrawHudText(hud, 0.5f, 0.912f, 0.245f, 235, 240, 248);
+            DrawHudBar(0.285f, 0.963f, _hunger, 245, 165, 65, "ГОЛОД");
+            DrawHudBar(0.500f, 0.963f, _thirst, 75, 170, 245, "ЖАЖДА");
+            DrawHudBar(0.715f, 0.963f, _energy, 100, 210, 135, "ЭНЕРГИЯ");
+        }
+
+        private void DrawHudText(string value, float x, float y, float scale, int r, int g, int b)
+        {
             Function.Call(Hash.SET_TEXT_FONT, 0);
-            Function.Call(Hash.SET_TEXT_SCALE, 0.0f, 0.265f);
-            Function.Call(Hash.SET_TEXT_COLOUR, 235, 240, 248, 235);
+            Function.Call(Hash.SET_TEXT_SCALE, 0.0f, scale);
+            Function.Call(Hash.SET_TEXT_COLOUR, r, g, b, 240);
             Function.Call(Hash.SET_TEXT_CENTRE, true);
             Function.Call(Hash.SET_TEXT_OUTLINE);
             Function.Call(Hash.BEGIN_TEXT_COMMAND_DISPLAY_TEXT, "STRING");
-            Function.Call(Hash.ADD_TEXT_COMPONENT_SUBSTRING_PLAYER_NAME, hud);
-            Function.Call(Hash.END_TEXT_COMMAND_DISPLAY_TEXT, 0.5f, 0.953f);
+            Function.Call(Hash.ADD_TEXT_COMPONENT_SUBSTRING_PLAYER_NAME, value);
+            Function.Call(Hash.END_TEXT_COMMAND_DISPLAY_TEXT, x, y);
+        }
+
+        private void DrawHudBar(float x, float y, int value, int r, int g, int b, string label)
+        {
+            float width = 0.145f;
+            float ratio = Math.Max(0.0f, Math.Min(100.0f, value)) / 100.0f;
+            Function.Call(Hash.DRAW_RECT, x, y, width, 0.009f, 65, 72, 82, 220);
+            if (ratio > 0.0f)
+                Function.Call(Hash.DRAW_RECT, x - (width * (1.0f - ratio) / 2.0f), y,
+                    width * ratio, 0.009f, r, g, b, 245);
+            DrawHudText(label + "  " + value + "%", x, y - 0.019f, 0.19f, 230, 235, 242);
         }
 
         private void Notify(string message)
