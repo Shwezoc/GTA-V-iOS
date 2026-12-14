@@ -31,7 +31,14 @@ public sealed class NativeIfruitProbe
     private DateTime _rawScanUntil = DateTime.MinValue;
     private DateTime _lastRawScan = DateTime.MinValue;
     private const int PhoneControl = 27; // INPUT_PHONE
-    private const int RawScanLimit = 256;
+    private const int RawScanIntervalMs = 250;
+    private const int RawScanDurationSeconds = 15;
+    private const int RawScanLimit = 180;
+    private const int AppsFirst = 9480;
+    private const int AppsLast = 10220;
+    private const int PhoneFirst = 21580;
+    private const int PhoneLast = 21740;
+    private int[]? _previousRawSnapshot;
 
     public string? Poll()
     {
@@ -51,8 +58,8 @@ public sealed class NativeIfruitProbe
                 Function.Call<bool>(Hash.IS_DISABLED_CONTROL_JUST_PRESSED, 0, PhoneControl);
             if (phonePressed)
             {
-                _rawScanUntil = DateTime.UtcNow.AddSeconds(4);
-                FileLogger.Info("IFRUIT-INPUT", "INPUT_PHONE pressed; starting read-only global scan for 4 seconds");
+                _rawScanUntil = DateTime.UtcNow.AddSeconds(RawScanDurationSeconds);
+                FileLogger.Info("IFRUIT-INPUT", "INPUT_PHONE pressed; starting 15-second read-only differential scan (9480..10220, 21580..21740)");
             }
 
             bool changed = state != _lastState ||
@@ -61,7 +68,7 @@ public sealed class NativeIfruitProbe
             DateTime now = DateTime.UtcNow;
             bool refresh = now >= _lastReport.AddSeconds(2);
             bool scanDue = now <= _rawScanUntil &&
-                           now >= _lastRawScan.AddMilliseconds(250);
+                           now >= _lastRawScan.AddMilliseconds(RawScanIntervalMs);
 
             _lastState = state;
             _lastSelected = selected;
@@ -109,8 +116,7 @@ public sealed class NativeIfruitProbe
             if (scanDue)
             {
                 _lastRawScan = now;
-                DumpNonZeroWindow(21580, 21740, "PHONE_STRUCT");
-                DumpNonZeroWindow(9480, 10220, "PHONE_APPS");
+                CaptureRawDifferences();
             }
 
             return null;
@@ -121,29 +127,55 @@ public sealed class NativeIfruitProbe
         }
     }
 
-    private void DumpNonZeroWindow(int first, int last, string label)
+    private void CaptureRawDifferences()
     {
-        var values = new StringBuilder(2048);
-        int found = 0;
-        int omitted = 0;
-        for (int index = first; index <= last; index++)
+        int appsLength = AppsLast - AppsFirst + 1;
+        int phoneLength = PhoneLast - PhoneFirst + 1;
+        var current = new int[appsLength + phoneLength];
+
+        for (int i = 0; i < appsLength; i++)
+            current[i] = Read(AppsFirst + i);
+        for (int i = 0; i < phoneLength; i++)
+            current[appsLength + i] = Read(PhoneFirst + i);
+
+        if (_previousRawSnapshot == null)
         {
-            int value = Read(index);
-            if (value == 0) continue;
-            if (found < RawScanLimit)
+            _previousRawSnapshot = current;
+            FileLogger.Info("IFRUIT-DIFF",
+                "baseline captured; apps=" + AppsFirst + ".." + AppsLast +
+                " phone=" + PhoneFirst + ".." + PhoneLast);
+            return;
+        }
+
+        var changes = new StringBuilder(2048);
+        int changed = 0;
+        int omitted = 0;
+        for (int i = 0; i < current.Length; i++)
+        {
+            if (current[i] == _previousRawSnapshot[i]) continue;
+            int index = i < appsLength
+                ? AppsFirst + i
+                : PhoneFirst + (i - appsLength);
+            if (changed < RawScanLimit)
             {
-                if (found > 0) values.Append(' ');
-                values.Append(index).Append('=').Append(value);
-                found++;
+                if (changed > 0) changes.Append(' ');
+                changes.Append(index).Append(':')
+                       .Append(_previousRawSnapshot[i]).Append("->")
+                       .Append(current[i]);
+                changed++;
             }
             else omitted++;
         }
 
-        FileLogger.Info("IFRUIT-RAWSCAN",
-            label + " range=" + first + ".." + last +
-            " nonzero=" + (found + omitted) +
-            " values=[" + values + "]" +
-            (omitted > 0 ? " truncated=" + omitted : ""));
+        if (changed > 0 || omitted > 0)
+        {
+            FileLogger.Info("IFRUIT-DIFF",
+                "changed=" + (changed + omitted) +
+                " values=[" + changes + "]" +
+                (omitted > 0 ? " truncated=" + omitted : ""));
+        }
+
+        _previousRawSnapshot = current;
     }
 
     private static int AppField(int slot, int offset) => AppTableBase + 1 + slot * AppStride + offset;
