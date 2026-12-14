@@ -1,37 +1,52 @@
-# SHWEZOV RP PHONE — VPORT compatibility probe
+# ШВЕЦОВ RP — GTA V iOS
 
-This is a **GTA V ScriptHookVDotNet mod**, not an IPA or a standalone iOS app.
+Швецов RP — офлайн RP-мод для GTA V iOS/VPORT. Он работает внутри штатного телефона iFruit через ScriptHookVDotNet. Это DLL-мод, не IPA и не отдельное приложение.
 
-It uses the open-source [iFruit Jailbreak](https://github.com/sruckstar/iFruitJailbreak) library to register a real app in GTA V's stock iFruit phone and draw the app screen through the phone's Scaleform movie.
+## Что входит в текущую сборку
 
-## What this first build tests
+- Полностью русифицированные меню и сообщения приложения Швецов RP.
+- Навигация «Назад» остаётся внутри приложения; отдельный пункт настроек закрывает Швецов RP.
+- Создание персонажа: имя, фамилия, возраст, пол, гражданство, выбор стиля одежды, причёски, цвета волос и глаз, 20 параметров черт лица.
+- Модель персонажа: GTA Online freemode, если модель присутствует в сборке; иначе гражданская модель вместо Франклина.
+- Паспорт Сан-Андреас и постоянный ID гражданина.
+- Сохранение личности, внешности, черт лица, денег, банка, опыта, профессии, потребностей, здоровья, брони, розыска, отношений, инвентаря, жилья, положения персонажа и домашнего автомобиля в `scripts/NE-RP.ini`.
+- Экономика: наличные, банковский счёт, грязные деньги, пополнение и снятие, история последней операции, отмывание денег.
+- Работа: курьер, такси, механик, грузовик, автобус, эвакуатор и отдельные контракты на перегон пустых припаркованных машин.
+- Преступность и банды: Гроув-стрит, Баллас, Вагос, нелегальные доставки, грязные деньги и репутация.
+- Жильё: аренда комнаты за $250 в игровой день, покупка стартового дома за $25 000, маркер входа, переход в интерьер и выход обратно.
+- Домашняя парковка: сохранение модели, состояния двигателя и направления автомобиля; выдача сохранённой машины с парковки.
+- Гараж: регистрация текущей машины, водительское удостоверение, ремонт и заправка.
+- Инвентарь: вода, еда, сэндвичи, чипсы, газировка и кофе; покупки в магазинах 24/7.
+- 24 магазина 24/7 с отдельными маркерами на карте.
+- Документы, отношения, потребности и городские службы.
+- Экстренные обращения и вызов механика регистрируются локально в Швецов RP. Мод больше не создаёт системные SMS и входящие звонки, поскольку прежняя реализация могла приводить к сбою.
+- Штатная служба такси GTA не заменяется.
 
-- VPORT's SHVDN host can load the iFruit Jailbreak library.
-- SHVDN's `GlobalVariable.Get(9509).MemoryAddress` exposes the app-table global.
-- The phone app can register on GTA V Legacy build b3889 / Online 1.73.
-- The app screen and four rows can be navigated with the phone's existing controls.
+## Телефон и сюжетное содержимое
 
-This is deliberately a compatibility probe, not the finished RP phone. It does not claim that all RP backends are implemented.
+Швецов RP больше не добавляет свои контакты в системную телефонную книгу, не отправляет SMS и не создаёт входящие звонки. При запуске удаляются сохранившиеся контакты старой версии Швецов RP, если библиотека iFruit ещё владеет их слотами.
 
-## Install
+Системные контакты, письма и сообщения, которые создаёт сама GTA при загрузке сюжетного режима, находятся вне приложения Швецов RP. Эта сборка не обещает полностью очистить их или отключить все сюжетные скрипты. Скрытие известных сюжетных значков карты — не то же самое, что отключение сюжета.
 
-Copy both DLLs from the build artifact into the game's `scripts` folder:
+## Визуальный интерфейс
 
-- `iFruit Jailbreak.dll`
-- `SHWEZOV-RP-PHONE.dll`
+- Нижняя панель HUD с датой, временем, районом, наличными, банком, здоровьем и уровнем розыска.
+- Отдельные цветные индикаторы голода, жажды и энергии.
+- HUD можно включить или выключить в настройках.
+- Приложение использует поддерживаемую иконку iFruit; отдельная фирменная графика потребует замены текстур/Scaleform.
 
-The iFruit library downloads/caches its versioned global-index database on first initialization. Keep network access available on first launch.
+## Установка
 
-## Test
+Скопируй `scripts/NE-RP.dll` в `Documents/GTAV/scripts/`, заменив старую версию. Не удаляй `NE-RP.ini` — в нём сохранён персонаж и весь прогресс. Оставь `iFruit Jailbreak.dll` и ScriptHookVDotNet в папке scripts.
 
-1. Launch GTA V and enter Story Mode.
-2. Open the stock phone.
-3. Look for **SHWEZOV RP** on the home screen.
-4. Open it and move through the four test rows.
-5. Check `scripts/SHWEZOV-RP-PHONE.log`.
+Если в папке лежит старый дубликат `SHWEZOV-RP-PHONE.dll`, удали его, чтобы не регистрировались две копии приложения.
 
-A successful compile is not proof of runtime compatibility. The log and an in-game test are required before treating this as working.
+Целевая среда: GTA V Legacy 1.0.3889.0 / VPORT, ScriptHookVDotNet 3.x, iFruit Jailbreak.
 
-## Source and license
+## Что ещё не является полноценной системой
 
-The iFruit Jailbreak source is maintained by its upstream author and is licensed under GPL-3.0-or-later. This probe references that project rather than pretending it is an original SHWEZOV implementation.
+Это локальный одиночный RP-мод, а не FiveM-сервер. В текущей сборке нет сетевой синхронизации, серверной экономики, полноценных диалогов NPC, расписаний жителей, сложной полицейской системы расследований, полноценных интерьеров всех типов жилья, автосалона с каталогом и детальной системы тюнинга/сохранения всех модификаций машины. Профессии и городские службы пока используют локальные игровые задания и диспетчерские записи, а не полноценные NPC-службы.
+
+## Журнал
+
+Диагностика записывается в `scripts/NE-RP.log`.
