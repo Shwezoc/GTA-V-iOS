@@ -754,7 +754,7 @@ namespace SHWEZOV.RP.Phone
                 _recoverySearchBlip = 0;
             }
             if (_recoveryVehicle != 0 && Function.Call<bool>((Hash)0x7239B21A38F536BA, _recoveryVehicle))
-                Function.Call((Hash)0xB736A491E64A32CF, _recoveryVehicle);
+                Function.Call((Hash)0xB736A491E64A32CF, ref _recoveryVehicle);
             _recoveryVehicle = 0; _recoveryPreparing = false; _recoveryActive = false; _recoveryPhase = 0;
             Notify(reason);
         }
