@@ -1,32 +1,40 @@
-# NE RP — GTA V iOS phone mod
+# NE RP — GTA V iOS roleplay systems
 
-NE RP is a ScriptHookVDotNet mod for the GTA V iOS/VPORT runtime. It registers an app inside the stock iFruit phone through iFruit Jailbreak. It is not an IPA or a standalone app.
+NE RP is a ScriptHookVDotNet mod for the GTA V iOS/VPORT runtime. It runs inside the existing GTA iFruit phone; it is not an IPA or a standalone app.
 
-## Current implementation
+## Phone app and HUD
 
-- Home screen app label: `NE RP`.
-- Four in-phone sections: Character, Bank, Work, City Services.
-- Character overview: identity label, level, XP, job, cash and bank balance.
-- Offline bank ledger: deposits and withdrawals of $500 / $5,000, with balance and last transaction.
-- Work prototype: Delivery Driver, Taxi Driver and Mechanic; timed 2-minute shifts pay $350 and award 25 XP.
-- Local persistence in `scripts/NE-RP.ini`.
+- Home-screen app label: `NE RP`.
+- Replaces the old Save tile with the supported GTA Multiplayer home-screen tile.
+- Minimalist custom HUD is drawn along the bottom edge of the gameplay screen.
+- HUD shows in-game date/time, district, cash, bank balance, hunger, thirst, level and wanted level.
+- HUD can be toggled in NE RP Settings.
+
+## Roleplay systems currently implemented
+
+- Character profile: identity label, level, XP, occupation, health, needs and wanted status.
+- Economy: cash, bank balance, dirty-cash ledger, $500 / $5,000 deposits and withdrawals, transaction history.
+- Work: delivery driver, taxi driver and mechanic occupations; GPS task destinations, completion checks, payouts and XP.
+- Housing: rent a room for $250 per in-game day, purchase a starter property for $25,000, save residence state and set a home waypoint.
+- Vehicles: register the current vehicle, issue a driving licence, repair the current vehicle and refuel it.
+- Inventory and needs: water/food stock, purchases, consumption, hunger/thirst/energy/stress simulation.
+- Documents: citizen ID, licence, vehicle registration and residence status.
+- Contacts: NE RP dispatch, bank, medical and mechanic contacts added to the native GTA phonebook.
+- Messages: send a character status SMS into the native phone inbox.
+- City services: emergency request logging, taxi/mechanic requests, paid medical restoration and police fine payment.
+- Persistence: character, progression, economy, job, inventory, residence, vehicle registration and HUD setting saved to `scripts/NE-RP.ini`.
 - Runtime log: `scripts/NE-RP.log`.
 
-## Important scope
+## Important technical boundaries
 
-This is the first playable offline foundation, not a finished multiplayer RP server. The city-service entries currently record/display a request locally; there is no dispatch backend, server authority, player identity service, or network synchronization yet. Money and progression are local to the current single-player save/mod instance.
+The home-screen icon uses GTA's built-in Multiplayer artwork because iFruit Jailbreak only supports the game's existing home-screen tile art. The app is renamed NE RP and no longer uses the Save icon. A unique image with literal RP lettering needs a custom Scaleform/texture replacement; it cannot be supplied by the existing app registration API alone.
 
-The home-screen artwork currently uses a built-in GTA phone icon instead of the requested custom `RP` tile. iFruit Jailbreak exposes built-in phone icon IDs; a true branded tile requires a separate texture/Scaleform implementation and must be tested on VPORT. The visible app name is already `NE RP`.
+This is an offline single-player RP layer. Phone contacts and SMS use native GTA phone systems, but dispatch, taxi/mechanic NPC dispatch, multiplayer synchronization, persistent world NPC schedules, property interiors, and server-authoritative roleplay are not implemented in this build. Housing and vehicle ownership are saved as profile records; the starter home is represented by a map waypoint rather than a custom interior.
 
 ## Install
 
-Copy `NE-RP.dll` and the existing `iFruit Jailbreak.dll` into `Documents/GTAV/scripts/`. Keep the same iFruit Jailbreak dependency that was used by the working compatibility probe.
+Copy `NE-RP.dll` into `Documents/GTAV/scripts/`. Keep the already-installed `iFruit Jailbreak.dll` and ScriptHookVDotNet dependency in the same scripts folder. Remove the older `SHWEZOV-RP-PHONE.dll` so two copies do not register the same phone app.
 
-## Next milestones
+## Compatibility
 
-1. Confirm this build loads on the iPhone and the four screens navigate correctly.
-2. Add real contacts, SMS and incoming calls using the iFruit Jailbreak APIs.
-3. Add vehicle ownership/garage and inventory persistence.
-4. Add job-specific tasks and payout validation.
-5. Add dispatch/service state and a server-authoritative backend if multiplayer is required.
-6. Replace the built-in home tile artwork with an NE RP logo after validating a supported texture path.
+Target: GTA V Legacy 1.0.3889.0 / VPORT, ScriptHookVDotNet 3.x, iFruit Jailbreak.
