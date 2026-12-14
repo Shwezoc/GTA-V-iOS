@@ -264,7 +264,7 @@ namespace SHWEZOV.RP.Phone
             _app.Menu.AddItem("Settings", PhoneIcon.Settings2);
             _app.Menu.AddItem("Crime & gangs", PhoneIcon.Gang);
             _app.Menu.AddItem("Relationships", PhoneIcon.Profile);
-            _app.Menu.AddItem("24/7 grocery stores", PhoneIcon.Store);
+            _app.Menu.AddItem("24/7 grocery stores", PhoneIcon.Bawsaq);
             FinishMenu();
         }
 
@@ -929,7 +929,7 @@ namespace SHWEZOV.RP.Phone
             _app.Menu.AddItem("Drink water", PhoneIcon.Ticked);
             _app.Menu.AddItem("Eat food", PhoneIcon.Ticked);
             _app.Menu.AddItem("Hunger " + _hunger + "  Thirst " + _thirst + "  Energy " + _energy, PhoneIcon.Profile);
-            _app.Menu.AddItem("Find nearest 24/7 store", PhoneIcon.Store);
+            _app.Menu.AddItem("Find nearest 24/7 store", PhoneIcon.Bawsaq);
             FinishMenu();
         }
 
@@ -1040,7 +1040,7 @@ namespace SHWEZOV.RP.Phone
         {
             ResetMenu(Screen.Stores, "24/7 GROCERY STORES");
             for (int i = 0; i < StoreNames.Length; i++)
-                _app.Menu.AddItem(StoreNames[i] + " - GPS", PhoneIcon.Store);
+                _app.Menu.AddItem(StoreNames[i] + " - GPS", PhoneIcon.Bawsaq);
             _app.Menu.AddItem("Open nearby 24/7 shop", PhoneIcon.Bawsaq);
             FinishMenu();
         }
