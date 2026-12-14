@@ -47,6 +47,8 @@ namespace SHWEZOV.RP.Phone
         private int _dispatchContact = -1;
         private int _dispatchCallEndAt = -1;
         private bool _dispatchPending;
+        private bool _jobBlipsCreated;
+        private readonly int[] _jobBlips = new int[6];
 
         private static readonly int[,] Destinations = new int[,]
         {
@@ -78,6 +80,7 @@ namespace SHWEZOV.RP.Phone
             UpdateCharacterModel();
             RestoreCharacterSpawn();
             UpdateStoryMarkers();
+            if (_characterCreated && !_jobBlipsCreated) CreateJobBlips();
             UpdateNeeds();
             UpdateShift();
             UpdateCrime();
@@ -539,9 +542,13 @@ namespace SHWEZOV.RP.Phone
         {
             ResetMenu(Screen.Work, "EMPLOYMENT");
             _app.Menu.AddItem("Occupation: " + _job, PhoneIcon.SideTasks);
-            _app.Menu.AddItem("Become delivery driver", PhoneIcon.Location);
-            _app.Menu.AddItem("Become taxi driver", PhoneIcon.Call);
-            _app.Menu.AddItem("Become mechanic", PhoneIcon.Bennys);
+            _app.Menu.AddItem("Courier / delivery driver", PhoneIcon.Location);
+            _app.Menu.AddItem("Taxi driver", PhoneIcon.GangTaxi);
+            _app.Menu.AddItem("Mechanic", PhoneIcon.Bennys);
+            _app.Menu.AddItem("Truck driver", PhoneIcon.Gang);
+            _app.Menu.AddItem("Bus driver", PhoneIcon.Call);
+            _app.Menu.AddItem("Tow operator", PhoneIcon.Gps);
+            _app.Menu.AddItem("GPS: selected employer", PhoneIcon.Gps);
             _app.Menu.AddItem(_shiftActive ? "Complete active job" : "Start work shift", PhoneIcon.Ticked);
             _app.Menu.AddItem("Current task: " + (_shiftActive ? "Reach GPS destination" : "No active task"), PhoneIcon.Gps);
             _app.Menu.AddItem("Pay per completed job: $" + _shiftPayout, PhoneIcon.Bawsaq);
@@ -550,10 +557,23 @@ namespace SHWEZOV.RP.Phone
 
         private void HandleWork(int index)
         {
-            if (index == 1) { _job = "Delivery Driver"; SaveData(); ShowWork(); Notify("Occupation updated."); return; }
-            if (index == 2) { _job = "Taxi Driver"; SaveData(); ShowWork(); Notify("Occupation updated."); return; }
-            if (index == 3) { _job = "Mechanic"; SaveData(); ShowWork(); Notify("Occupation updated."); return; }
-            if (index != 4) { Notify(_shiftActive ? "Follow the GPS route to the destination." : "Choose an occupation first."); return; }
+            if (index >= 1 && index <= 6)
+            {
+                string[] jobs = { "Delivery Driver", "Taxi Driver", "Mechanic", "Truck Driver", "Bus Driver", "Tow Operator" };
+                _job = jobs[index - 1];
+                _shiftPayout = index == 3 ? 450 : (index == 2 ? 400 : (index == 4 || index == 5 ? 500 : 350));
+                SaveData(); ShowWork(); Notify("Occupation updated: " + _job + ". Employer marked on the map.");
+                return;
+            }
+            if (index == 7)
+            {
+                float x, y;
+                GetEmployerLocation(out x, out y);
+                Function.Call(Hash.SET_NEW_WAYPOINT, x, y);
+                Notify("GPS set to the " + _job + " employer.");
+                return;
+            }
+            if (index != 8) { Notify(_shiftActive ? "Follow the GPS route to the destination." : "Choose an occupation first."); return; }
 
             if (!_shiftActive)
             {
@@ -562,12 +582,12 @@ namespace SHWEZOV.RP.Phone
                 _shiftX = Destinations[slot, 0];
                 _shiftY = Destinations[slot, 1];
                 _shiftZ = Destinations[slot, 2];
-                _shiftPayout = _job == "Mechanic" ? 450 : (_job == "Taxi Driver" ? 400 : 350);
+                _shiftPayout = _job == "Mechanic" ? 450 : (_job == "Taxi Driver" ? 400 : (_job == "Truck Driver" || _job == "Bus Driver" ? 500 : (_job == "Tow Operator" ? 425 : 350)));
                 _shiftActive = true;
                 Function.Call(Hash.SET_NEW_WAYPOINT, (float)_shiftX, (float)_shiftY);
                 SaveData();
                 ShowWork();
-                Notify("Shift started. Follow the GPS marker.");
+                Notify(_job + " shift started. Follow the GPS marker.");
                 return;
             }
 
@@ -584,6 +604,43 @@ namespace SHWEZOV.RP.Phone
             SaveData();
             ShowWork();
             Notify("Job complete: +$" + _shiftPayout + " and +25 XP.");
+        }
+
+        private void GetEmployerLocation(out float x, out float y)
+        {
+            x = -421f; y = -2789f;
+            if (_job == "Taxi Driver") { x = 895f; y = -179f; }
+            else if (_job == "Mechanic") { x = -356f; y = -134f; }
+            else if (_job == "Truck Driver") { x = 1200f; y = -3110f; }
+            else if (_job == "Bus Driver") { x = 454f; y = -600f; }
+            else if (_job == "Tow Operator") { x = -192f; y = -1162f; }
+        }
+
+        private void CreateJobBlips()
+        {
+            try
+            {
+                string[] names = { "Courier Depot", "Downtown Cab Co. - Taxi Jobs", "Los Santos Customs - Mechanic Jobs", "Port Freight - Trucking Jobs", "Bus Depot - Driver Jobs", "Tow Yard - Recovery Jobs" };
+                float[] xs = { -421f, 895f, -356f, 1200f, 454f, -192f };
+                float[] ys = { -2789f, -179f, -134f, -3110f, -600f, -1162f };
+                float[] zs = { 6f, 74f, 39f, 5f, 28f, 23f };
+                int[] colors = { 3, 5, 47, 17, 38, 46 };
+                for (int i = 0; i < names.Length; i++)
+                {
+                    int blip = Function.Call<int>((Hash)0x5A039BB0BCA604B6, xs[i], ys[i], zs[i]);
+                    if (blip == 0) continue;
+                    Function.Call((Hash)0xDF735600A4696DAF, blip, 1);
+                    Function.Call((Hash)0x03D7FB09E75D6B7E, blip, colors[i]);
+                    Function.Call((Hash)0xBE8BE4FE60E27B72, blip, true);
+                    Function.Call((Hash)0xF9113A30DE5C6670, "STRING");
+                    Function.Call((Hash)0x6C188BE134E074AA, names[i]);
+                    Function.Call((Hash)0xBC38B49BCB83BC9B, blip);
+                    _jobBlips[i] = blip;
+                }
+                _jobBlipsCreated = true;
+                Log("JOBS: six employer map markers created.");
+            }
+            catch (Exception ex) { Log("JOBS-BLIPS-ERROR: " + ex.Message); }
         }
 
         private void UpdateShift()
@@ -756,6 +813,7 @@ namespace SHWEZOV.RP.Phone
             _app.Menu.AddItem("NE RP Bank", PhoneIcon.Bawsaq);
             _app.Menu.AddItem("NE RP Medical", PhoneIcon.Location);
             _app.Menu.AddItem("NE RP Mechanic", PhoneIcon.Bennys);
+            _app.Menu.AddItem("Downtown Cab Co. - original GTA taxi", PhoneIcon.GangTaxi);
             _app.Menu.AddItem("Send status SMS", PhoneIcon.TextMessage);
             FinishMenu();
         }
@@ -763,6 +821,11 @@ namespace SHWEZOV.RP.Phone
         private void HandleContacts(int index)
         {
             if (index == 4)
+            {
+                _app.RequestClose();
+                Notify("Use the original Downtown Cab Co. contact in the native iFruit phonebook to call a taxi. NE RP does not replace the GTA taxi service.");
+            }
+            else if (index == 5)
             {
                 try
                 {
