@@ -23,30 +23,31 @@ namespace SHWEZOV.RP.Phone
 
         private string _characterName = "Los Santos Citizen";
         private string _firstName = "New", _lastName = "Citizen";
-        private int _age = 21, _citizenId, _cashBalance = 1000, _appearancePreset;
+        private int _age = 21, _citizenId, _cashBalance = 1000, _appearancePreset, _hairStyle, _hairColor, _eyeColor, _outfitPreset;
         private bool _appearanceApplied;
         private string _gender = "Male", _nationality = "American";
         private bool _characterCreated, _keyboardPending, _modelRequested, _modelApplied, _spawnPending, _cashRestorePending;
-        private int _keyboardField, _lastStorySweep, _selectedRelationship = -1, _relationshipCount;
+        private int _keyboardField, _lastStorySweep, _selectedRelationship = -1, _relationshipCount, _lastModelAttempt, _savedHealth = 200, _savedArmor, _savedWanted;
         private readonly string[] _relationshipNames = new string[5];
         private readonly int[] _relationshipScores = new int[5];
         private float _savedX = 1854f, _savedY = 3686f, _savedZ = 34f;
         private int _level = 1, _experience, _bankBalance = 500, _dirtyMoney;
-        private string _job = "Unemployed", _lastTransaction = "Account created";
+        private string _job = "Безработный", _lastTransaction = "Account created";
         private int _hunger = 100, _thirst = 100, _energy = 100, _stress = 0;
         private int _lastNeedsTick, _lastSaveTick;
         private bool _shiftActive, _hasHome, _hasRoom, _hasVehicle, _driversLicense;
         private int _shiftStartedAt, _shiftX, _shiftY, _shiftZ, _shiftPayout = 350;
         private int _rentPaidDay = -1;
-        private string _vehicleName = "None";
-        private string _gang = "Independent";
+        private bool _insideHome, _homeIplRequested, _homeVehicleStored, _homeVehicleSpawnPending;
+        private int _lastHomePromptAt, _homeVehicleModel, _homeVehicleHealth = 1000, _homeVehicleRequestedAt;
+        private float _homeVehicleHeading;
+        private string _vehicleName = "Нет";
+        private string _gang = "Без банды";
         private int _gangReputation;
         private bool _crimeRunActive;
         private int _crimeX, _crimeY, _crimeZ;
         private string _lastService = "No requests";
-        private int _dispatchContact = -1;
-        private int _dispatchCallEndAt = -1;
-        private bool _dispatchPending;
+        private int _dispatchRequestCount;
         private bool _jobBlipsCreated, _storeBlipsCreated;
         private readonly int[] _jobBlips = new int[7];
         private readonly int[] _storeBlips = new int[24];
@@ -58,6 +59,8 @@ namespace SHWEZOV.RP.Phone
         private string _recoveryModelName = "", _recoveryDisplayName = "";
         private float _recoverySearchX, _recoverySearchY, _recoverySearchZ, _recoveryHeading;
         private float _recoveryDropX, _recoveryDropY, _recoveryDropZ;
+        private readonly float[] _faceFeatures = new float[20];
+        private static readonly string[] FaceFeatureNames = { "Ширина носа", "Высота переносицы", "Длина носа", "Высота кончика носа", "Длина кончика носа", "Поворот носа", "Высота бровей", "Глубина бровей", "Высота скул", "Ширина скул", "Ширина щёк", "Разрез глаз", "Объём губ", "Ширина челюсти", "Высота челюсти", "Длина подбородка", "Положение подбородка", "Ширина подбородка", "Форма подбородка", "Ширина шеи" };
 
         private static readonly int[,] Destinations = new int[,]
         {
@@ -88,6 +91,8 @@ namespace SHWEZOV.RP.Phone
             UpdateKeyboard();
             UpdateCharacterModel();
             RestoreCharacterSpawn();
+            UpdateHousingInteraction();
+            UpdateHomeVehicleSpawn();
             UpdateStoryMarkers();
             if (_characterCreated && !_jobBlipsCreated) CreateJobBlips();
             if (_characterCreated && !_storeBlipsCreated) CreateStoreBlips();
@@ -107,19 +112,6 @@ namespace SHWEZOV.RP.Phone
 
                 appHome.Update();
                 appContacts.Update();
-                appIncomingCall.Update();
-                if (_dispatchPending && _dispatchContact >= 0 && appIncomingCall.CanStartCall())
-                {
-                    if (appIncomingCall.StartCall(_dispatchContact))
-                        _dispatchPending = false;
-                }
-                if (_dispatchContact >= 0 && appIncomingCall.JustAnswered(_dispatchContact))
-                    _dispatchCallEndAt = Game.GameTime + 8000;
-                if (_dispatchCallEndAt >= 0 && Game.GameTime >= _dispatchCallEndAt && appIncomingCall.IsInCall(_dispatchContact))
-                {
-                    appIncomingCall.EndCall();
-                    _dispatchCallEndAt = -1;
-                }
                 if (_app.IsOpen && !_keyboardPending)
                 {
                     int selected;
@@ -157,7 +149,7 @@ namespace SHWEZOV.RP.Phone
                 }
 
                 // Multiplayer is a supported native home-screen tile and replaces the old Save tile.
-                _app = appHome.RegisterApp("NE RP", PhoneIcon.Multiplayer);
+                _app = appHome.RegisterApp("ШВЕЦОВ RP", PhoneIcon.Multiplayer);
                 if (_app == null)
                 {
                     Log("FAILED: RegisterApp returned NULL.");
@@ -166,17 +158,9 @@ namespace SHWEZOV.RP.Phone
 
                 _app.Menu.CloseOnBack = false;
                 _app.Menu.SetSoftKey(3, SoftKey.Back);
-                try
-                {
-                    _dispatchContact = appContacts.AddContact("NE RP Dispatch", ContactIcon.Call911);
-                    appContacts.AddContact("NE RP Bank", ContactIcon.BankMaze);
-                    appContacts.AddContact("NE RP Medical", ContactIcon.LosSantosFire);
-                    appContacts.AddContact("NE RP Mechanic", ContactIcon.Mechanic);
-                }
-                catch (Exception ex) { Log("CONTACTS: " + ex.Message); }
-
+                RemoveLegacyRpContacts();
                 ShowHome();
-                Log("REGISTERED: NE RP app and city contacts.");
+                Log("REGISTERED: SHWEZOV RP app. No native contacts, SMS or calls are injected.");
                 GTA.UI.Screen.ShowSubtitle("NE RP loaded.");
             }
             catch (Exception ex)
@@ -257,6 +241,22 @@ namespace SHWEZOV.RP.Phone
             _app.Menu.Refresh();
         }
 
+        private void RemoveLegacyRpContacts()
+        {
+            try
+            {
+                for (int slot = 162; slot <= 220; slot++)
+                {
+                    string name = appContacts.GetContactName(slot);
+                    if (name == "NE RP Dispatch" || name == "NE RP Bank" ||
+                        name == "NE RP Medical" || name == "NE RP Mechanic")
+                        appContacts.RemoveContact(slot);
+                }
+                Log("PHONE: removed legacy NE RP phonebook entries; no new native contacts are added.");
+            }
+            catch (Exception ex) { Log("PHONE-CLEANUP: " + ex.Message); }
+        }
+
         private void ShowHome()
         {
             if (!_characterCreated) { ShowWelcome(); return; }
@@ -300,8 +300,14 @@ namespace SHWEZOV.RP.Phone
             _app.Menu.AddItem("Age: " + _age, PhoneIcon.Calendar);
             _app.Menu.AddItem("Gender: " + _gender, PhoneIcon.Profile);
             _app.Menu.AddItem("Nationality: " + _nationality, PhoneIcon.Checklist);
-            _app.Menu.AddItem("Appearance preset: " + (_appearancePreset + 1) + " / 5", PhoneIcon.Attachment);
-            _app.Menu.AddItem("Create character / issue passport", PhoneIcon.Ticked);
+            _app.Menu.AddItem("Тон и тип внешности: " + (_appearancePreset + 1) + " / 5", PhoneIcon.Attachment);
+            _app.Menu.AddItem("Причёска: " + (_hairStyle + 1), PhoneIcon.Profile);
+            _app.Menu.AddItem("Цвет волос: " + (_hairColor + 1), PhoneIcon.Profile);
+            _app.Menu.AddItem("Цвет глаз: " + (_eyeColor + 1), PhoneIcon.Profile);
+            _app.Menu.AddItem("Комплект одежды: " + (_outfitPreset + 1), PhoneIcon.Attachment);
+            for (int i = 0; i < _faceFeatures.Length; i++)
+                _app.Menu.AddItem(FaceFeatureNames[i] + ": " + _faceFeatures[i].ToString("0.0", CultureInfo.InvariantCulture), PhoneIcon.Profile);
+            _app.Menu.AddItem("СОЗДАТЬ ПЕРСОНАЖА И ВЫДАТЬ ДОКУМЕНТЫ", PhoneIcon.Ticked);
             FinishMenu();
         }
 
@@ -320,7 +326,20 @@ namespace SHWEZOV.RP.Phone
                 return;
             }
             if (index == 5) { _appearancePreset = (_appearancePreset + 1) % 5; ShowCreator(); return; }
-            if (index == 6) CreateCharacter();
+            if (index == 6) { _hairStyle++; if (_hairStyle > 35) _hairStyle = 0; ShowCreator(); return; }
+            if (index == 7) { _hairColor = (_hairColor + 1) % 64; ShowCreator(); return; }
+            if (index == 8) { _eyeColor = (_eyeColor + 1) % 32; ShowCreator(); return; }
+            if (index == 9) { _outfitPreset = (_outfitPreset + 1) % 12; ShowCreator(); return; }
+            if (index >= 10 && index < 30)
+            {
+                int feature = index - 10;
+                _faceFeatures[feature] += 0.1f;
+                if (_faceFeatures[feature] > 1.0f) _faceFeatures[feature] = -1.0f;
+                if (_modelApplied) { _appearanceApplied = false; ApplyCharacterAppearance(); }
+                ShowCreator();
+                return;
+            }
+            if (index == 30) CreateCharacter();
         }
 
         private void BeginKeyboard(int field)
@@ -366,13 +385,13 @@ namespace SHWEZOV.RP.Phone
             _characterName = _firstName + " " + _lastName;
             _citizenId = StableCitizenId();
             _characterCreated = true;
-            _level = 1; _experience = 0; _job = "Unemployed";
+            _level = 1; _experience = 0; _job = "Безработный";
             _bankBalance = 500; _dirtyMoney = 0; _cashBalance = 1000;
             Game.Player.Money = 1000;
             _hunger = 100; _thirst = 100; _energy = 100; _stress = 0;
             _water = 2; _food = 2;
             _hasHome = false; _hasRoom = true; _hasVehicle = false; _driversLicense = false;
-            _vehicleName = "None"; _gang = "Independent"; _gangReputation = 0;
+            _vehicleName = "Нет"; _gang = "Без банды"; _gangReputation = 0;
             _shiftActive = false; _crimeRunActive = false;
             _rentPaidDay = Function.Call<int>(Hash.GET_CLOCK_DAY_OF_MONTH);
             _savedX = 1854f; _savedY = 3686f; _savedZ = 34f;
@@ -387,9 +406,26 @@ namespace SHWEZOV.RP.Phone
 
         private void UpdateCharacterModel()
         {
-            if (!_characterCreated || _modelApplied) return;
+            if (!_characterCreated || Game.GameTime - _lastModelAttempt < 2500) return;
             int model = Function.Call<int>((Hash)0xD24D37CC275948CC,
                 _gender == "Female" ? "mp_f_freemode_01" : "mp_m_freemode_01");
+            if (!Function.Call<bool>((Hash)0x35B9E0803292B641, model) ||
+                !Function.Call<bool>((Hash)0xC0296A2EDF545E92, model))
+            {
+                Log("CHARACTER: freemode model is not present in this game build: " + _gender);
+                return;
+            }
+
+            int currentModel = 0;
+            if (Game.Player.Character != null && Game.Player.Character.Exists())
+                currentModel = Function.Call<int>(Hash.GET_ENTITY_MODEL, Game.Player.Character.Handle);
+            if (currentModel == model)
+            {
+                _modelApplied = true;
+                return;
+            }
+
+            _lastModelAttempt = Game.GameTime;
             if (!_modelRequested)
             {
                 Function.Call((Hash)0x963D27A58DF860AC, model);
@@ -399,31 +435,44 @@ namespace SHWEZOV.RP.Phone
             if (!Function.Call<bool>((Hash)0x98A4EB5D89A0C952, model)) return;
 
             Function.Call((Hash)0x00A1CADD00108836, Game.Player.Handle, model);
-            int ped = Game.Player.Character.Handle;
+            int ped = Function.Call<int>((Hash)0xD80958FC74E988A6);
+            if (ped == 0) ped = Game.Player.Character.Handle;
             Function.Call((Hash)0x45EEE61580806D63, ped);
+            int appliedModel = Function.Call<int>(Hash.GET_ENTITY_MODEL, ped);
+            if (appliedModel != model)
+            {
+                _modelApplied = false;
+                Log("CHARACTER: model switch did not stick; will retry. Actual model=" + appliedModel);
+                return;
+            }
             Function.Call((Hash)0xE532F5D78798DAAB, model);
             _modelApplied = true;
             _appearanceApplied = false;
             _spawnPending = true;
-            Log("CHARACTER: freemode model applied.");
+            Log("CHARACTER: freemode model verified and applied.");
         }
 
         private void ApplyCharacterAppearance()
         {
             if (_appearanceApplied || Game.Player.Character == null || !Game.Player.Character.Exists()) return;
             int ped = Game.Player.Character.Handle;
-            int[] components = { 2, 4, 6, 11 };
+            int[] components = { 4, 6, 8, 11 };
             for (int i = 0; i < components.Length; i++)
             {
                 int count = Function.Call<int>((Hash)0x27561561732A7842, ped, components[i]);
                 if (count > 0)
                 {
-                    int drawable = (_appearancePreset * 3 + components[i]) % count;
+                    int drawable = (_outfitPreset * 3 + components[i] + _appearancePreset) % count;
                     Function.Call((Hash)0x262B14F48D29DE80, ped, components[i], drawable, 0, 0);
                 }
             }
-            Function.Call((Hash)0x4CFFC65454C93A49, ped, (_appearancePreset * 2) % 8, (_appearancePreset * 3) % 8);
-            Function.Call((Hash)0x50B56988B170AFDF, ped, _appearancePreset % 8);
+            int hairCount = Function.Call<int>((Hash)0x27561561732A7842, ped, 2);
+            if (hairCount > 0)
+                Function.Call((Hash)0x262B14F48D29DE80, ped, 2, _hairStyle % hairCount, 0, 0);
+            Function.Call((Hash)0x4CFFC65454C93A49, ped, _hairColor, (_hairColor + 1) % 64);
+            Function.Call((Hash)0x50B56988B170AFDF, ped, _eyeColor % 32);
+            for (int i = 0; i < _faceFeatures.Length; i++)
+                Function.Call((Hash)0xDAE61414743C8D1D, ped, i, _faceFeatures[i]);
             _appearanceApplied = true;
             Log("CHARACTER: appearance preset " + (_appearancePreset + 1) + " applied.");
         }
@@ -441,6 +490,10 @@ namespace SHWEZOV.RP.Phone
                 Game.Player.Money = _cashBalance;
                 _cashRestorePending = false;
             }
+            Game.Player.Character.Health = Math.Max(100, Math.Min(Game.Player.Character.MaxHealth, _savedHealth));
+            Function.Call((Hash)0xCEA04D83135264CC, Game.Player.Character.Handle, _savedArmor);
+            Function.Call(Hash.SET_PLAYER_WANTED_LEVEL, Game.Player.Handle, _savedWanted, false);
+            Function.Call(Hash.SET_PLAYER_WANTED_LEVEL_NOW, Game.Player.Handle, false);
             _spawnPending = false;
             Function.Call(Hash.SET_NEW_WAYPOINT, _savedX, _savedY);
             Log("CHARACTER: spawned at saved RP location.");
@@ -608,7 +661,7 @@ namespace SHWEZOV.RP.Phone
 
             if (!_shiftActive)
             {
-                if (_job == "Unemployed") { Notify("Choose an occupation first."); return; }
+                if (_job == "Безработный") { Notify("Choose an occupation first."); return; }
                 int slot = (Math.Abs(Game.GameTime / 1000) % Destinations.GetLength(0));
                 _shiftX = Destinations[slot, 0];
                 _shiftY = Destinations[slot, 1];
@@ -830,7 +883,10 @@ namespace SHWEZOV.RP.Phone
             _app.Menu.AddItem("Rent a room - $250 / day", PhoneIcon.Save);
             _app.Menu.AddItem("Purchase starter home - $25,000", PhoneIcon.Bawsaq);
             _app.Menu.AddItem("Set home GPS waypoint", PhoneIcon.Gps);
-            _app.Menu.AddItem("Rent due day: " + (_rentPaidDay < 0 ? "not paid" : _rentPaidDay.ToString()), PhoneIcon.Calendar);
+            _app.Menu.AddItem("День последней оплаты: " + (_rentPaidDay < 0 ? "не оплачен" : _rentPaidDay.ToString()), PhoneIcon.Calendar);
+            _app.Menu.AddItem(_insideHome ? "Выйти из жилья" : "Войти в жильё (маркер у дома)", PhoneIcon.Location);
+            _app.Menu.AddItem("Поставить текущую машину на парковку дома", PhoneIcon.Gang);
+            _app.Menu.AddItem("Забрать машину с парковки: " + (_homeVehicleStored ? "есть машина" : "пусто"), PhoneIcon.Gang);
             FinishMenu();
         }
 
@@ -862,11 +918,144 @@ namespace SHWEZOV.RP.Phone
             }
             else if (index == 3)
             {
-                if (!_hasHome && !_hasRoom) { Notify("You need a residence first."); return; }
-                Function.Call(Hash.SET_NEW_WAYPOINT, _hasHome ? 113.0f : 1854.0f, _hasHome ? -1961.0f : 3686.0f);
-                Notify("Home waypoint set.");
+                if (!_hasHome && !_hasRoom) { Notify("Сначала арендуй или купи жильё."); return; }
+                Function.Call(Hash.SET_NEW_WAYPOINT, 1854.0f, 3686.0f);
+                Notify("Метка жилья отмечена на GPS.");
             }
-            else Notify("Housing status is saved in your profile.");
+            else if (index == 5)
+            {
+                if (!_hasHome && !_hasRoom) { Notify("У тебя нет жилья."); return; }
+                if (_insideHome) ExitHome();
+                else
+                {
+                    float d = Function.Call<float>(Hash.GET_DISTANCE_BETWEEN_COORDS,
+                        Game.Player.Character.Position.X, Game.Player.Character.Position.Y, Game.Player.Character.Position.Z,
+                        1854.0f, 3686.0f, 34.0f, true);
+                    if (d <= 5.0f) EnterHome();
+                    else { Function.Call(Hash.SET_NEW_WAYPOINT, 1854.0f, 3686.0f); Notify("Подойди к маркеру у дома, чтобы войти."); }
+                }
+                ShowHousing();
+            }
+            else if (index == 6) StoreHomeVehicle();
+            else if (index == 7) RetrieveHomeVehicle();
+            else Notify("Статус жилья и аренда сохраняются в профиле.");
+        }
+
+        private void UpdateHousingInteraction()
+        {
+            if (!_characterCreated || (!_hasRoom && !_hasHome) || Game.Player.Character == null || !Game.Player.Character.Exists()) return;
+            if (!_homeIplRequested)
+            {
+                Function.Call(Hash.REQUEST_IPL, "apa_v_mp_h_01_a");
+                _homeIplRequested = true;
+            }
+            float x = _insideHome ? 266.0f : 1854.0f;
+            float y = _insideHome ? -1007.4f : 3686.0f;
+            float z = _insideHome ? -101.0f : 34.0f;
+            Function.Call(Hash.DRAW_MARKER, 1, x, y, z - 1.0f, 0.0f, 0.0f, 0.0f,
+                0.0f, 0.0f, 0.0f, 1.1f, 1.1f, 0.65f, 35, 155, 255, 155,
+                false, true, 2, false, null, null, false);
+            float d = Function.Call<float>(Hash.GET_DISTANCE_BETWEEN_COORDS,
+                Game.Player.Character.Position.X, Game.Player.Character.Position.Y, Game.Player.Character.Position.Z,
+                x, y, z, true);
+            if (d <= 2.2f)
+            {
+                if (Game.GameTime - _lastHomePromptAt > 2500)
+                {
+                    GTA.UI.Screen.ShowSubtitle(_insideHome ? "Нажми действие: выйти из дома" : "Нажми действие: войти в арендованное жильё");
+                    _lastHomePromptAt = Game.GameTime;
+                }
+                if (Function.Call<bool>(Hash.IS_CONTROL_JUST_PRESSED, 0, 51))
+                {
+                    if (_insideHome) ExitHome(); else EnterHome();
+                }
+            }
+        }
+
+        private void EnterHome()
+        {
+            if (!_hasRoom && !_hasHome) { Notify("У тебя нет жилья."); return; }
+            Function.Call(Hash.REQUEST_IPL, "apa_v_mp_h_01_a");
+            Function.Call((Hash)0x239A3351AC1DA385, Game.Player.Character.Handle,
+                266.0f, -1007.4f, -101.0f, false, false, false);
+            Function.Call(Hash.SET_ENTITY_HEADING, Game.Player.Character.Handle, 180.0f);
+            _insideHome = true;
+            SaveData();
+            Notify("Ты вошёл в своё жильё.");
+        }
+
+        private void ExitHome()
+        {
+            Function.Call((Hash)0x239A3351AC1DA385, Game.Player.Character.Handle,
+                1854.0f, 3686.0f, 34.0f, false, false, false);
+            Function.Call(Hash.SET_ENTITY_HEADING, Game.Player.Character.Handle, 90.0f);
+            _insideHome = false;
+            SaveData();
+            Notify("Ты вышел из дома.");
+        }
+
+        private void StoreHomeVehicle()
+        {
+            if (!_hasRoom && !_hasHome) { Notify("Сначала нужно жильё."); return; }
+            float d = Function.Call<float>(Hash.GET_DISTANCE_BETWEEN_COORDS,
+                Game.Player.Character.Position.X, Game.Player.Character.Position.Y, Game.Player.Character.Position.Z,
+                1854.0f, 3686.0f, 34.0f, true);
+            if (d > 25.0f) { Function.Call(Hash.SET_NEW_WAYPOINT, 1854.0f, 3686.0f); Notify("Подъедь к дому и повтори действие."); return; }
+            int vehicle = Function.Call<int>(Hash.GET_VEHICLE_PED_IS_IN, Game.Player.Character.Handle, false);
+            if (vehicle == 0) { Notify("Чтобы поставить машину на парковку, сядь за руль."); return; }
+            _homeVehicleModel = Function.Call<int>(Hash.GET_ENTITY_MODEL, vehicle);
+            _homeVehicleHealth = Function.Call<int>(Hash.GET_ENTITY_HEALTH, vehicle);
+            _homeVehicleHeading = Function.Call<float>(Hash.GET_ENTITY_HEADING, vehicle);
+            _homeVehicleStored = true;
+            Function.Call((Hash)0x239A3351AC1DA385, Game.Player.Character.Handle,
+                1854.0f, 3686.0f, 34.0f, false, false, false);
+            Function.Call((Hash)0xEA386986E786A54F, vehicle);
+            SaveData();
+            ShowHousing();
+            Notify("Машина сохранена на парковке дома.");
+        }
+
+        private void RetrieveHomeVehicle()
+        {
+            if (!_homeVehicleStored) { Notify("На парковке нет сохранённой машины."); return; }
+            if (_insideHome) { Notify("Сначала выйди из дома."); return; }
+            _homeVehicleSpawnPending = true;
+            _homeVehicleRequestedAt = Game.GameTime;
+            ShowHousing();
+            Notify("Готовим твою машину к выдаче.");
+        }
+
+        private void UpdateHomeVehicleSpawn()
+        {
+            if (!_homeVehicleSpawnPending || Game.Player.Character == null || !Game.Player.Character.Exists()) return;
+            if (Game.GameTime - _homeVehicleRequestedAt > 15000)
+            {
+                _homeVehicleSpawnPending = false;
+                Notify("Не удалось загрузить модель машины. Она осталась на парковке в сохранении.");
+                return;
+            }
+            if (!Function.Call<bool>((Hash)0x35B9E0803292B641, _homeVehicleModel) ||
+                !Function.Call<bool>((Hash)0xC0296A2EDF545E92, _homeVehicleModel))
+            {
+                _homeVehicleSpawnPending = false;
+                Notify("Модель сохранённой машины недоступна в этой сборке.");
+                return;
+            }
+            Function.Call((Hash)0x963D27A58DF860AC, _homeVehicleModel);
+            if (!Function.Call<bool>((Hash)0x98A4EB5D89A0C952, _homeVehicleModel)) return;
+            int vehicle = Function.Call<int>((Hash)0xAF35D0D2583051B0, _homeVehicleModel,
+                1858.0f, 3684.0f, 34.0f, _homeVehicleHeading, false, false);
+            if (vehicle != 0)
+            {
+                Function.Call((Hash)0xAD738C3085FE7E11, vehicle, true, true);
+                Function.Call(Hash.SET_VEHICLE_ON_GROUND_PROPERLY, vehicle);
+                Function.Call(Hash.SET_VEHICLE_ENGINE_HEALTH, vehicle, (float)_homeVehicleHealth);
+                Function.Call((Hash)0xE532F5D78798DAAB, _homeVehicleModel);
+                _homeVehicleStored = false;
+                _homeVehicleSpawnPending = false;
+                SaveData();
+                Notify("Машина выдана с домашней парковки.");
+            }
         }
 
         private void ShowGarage()
@@ -1122,34 +1311,24 @@ namespace SHWEZOV.RP.Phone
 
         private void ShowContacts()
         {
-            ResetMenu(Screen.Contacts, "CONTACTS / MESSAGES");
-            _app.Menu.AddItem("NE RP Dispatch", PhoneIcon.Call);
-            _app.Menu.AddItem("NE RP Bank", PhoneIcon.Bawsaq);
-            _app.Menu.AddItem("NE RP Medical", PhoneIcon.Location);
-            _app.Menu.AddItem("NE RP Mechanic", PhoneIcon.Bennys);
-            _app.Menu.AddItem("Downtown Cab Co. - original GTA taxi", PhoneIcon.GangTaxi);
-            _app.Menu.AddItem("Send status SMS", PhoneIcon.TextMessage);
+            ResetMenu(Screen.Contacts, "СВЯЗЬ И КОНТАКТЫ");
+            _app.Menu.AddItem("Такси Лос-Сантоса — штатная служба GTA", PhoneIcon.GangTaxi);
+            _app.Menu.AddItem("Последнее обращение: " + _lastService, PhoneIcon.Call);
+            _app.Menu.AddItem("Обращений в городские службы: " + _dispatchRequestCount, PhoneIcon.Checklist);
+            _app.Menu.AddItem("NE RP не создаёт SMS и письма в системной почте", PhoneIcon.TextMessage);
             FinishMenu();
         }
 
         private void HandleContacts(int index)
         {
-            if (index == 4)
-            {
-                _app.RequestClose();
-                Notify("Use the original Downtown Cab Co. contact in the native iFruit phonebook to call a taxi. NE RP does not replace the GTA taxi service.");
-            }
-            else if (index == 5)
-            {
-                try
-                {
-                    appTextMessage.Send("NE RP: " + _characterName + " | Level " + _level + " | Job: " + _job,
-                        MessageSender.Multiplayer, -1, "NE RP");
-                    Notify("Status message sent to the phone inbox.");
-                }
-                catch (Exception ex) { Notify("SMS failed: " + ex.Message); }
-            }
-            else Notify("Use the native iFruit phonebook to call NE RP city contacts.");
+            if (index == 0)
+                Notify("Такси вызывается через штатный контакт GTA. Швецов RP не подменяет службу такси.");
+            else if (index == 1)
+                Notify(_lastService);
+            else if (index == 2)
+                Notify("Всего зарегистрировано обращений: " + _dispatchRequestCount + ".");
+            else
+                Notify("Швецов RP больше не добавляет сообщения в системные SMS и почту телефона.");
         }
 
         private void ShowServices()
@@ -1161,6 +1340,7 @@ namespace SHWEZOV.RP.Phone
             _app.Menu.AddItem("Pay police fine - $500", PhoneIcon.Sniper);
             _app.Menu.AddItem("City information", PhoneIcon.Checklist);
             _app.Menu.AddItem("Taxi: use the native GTA phone service", PhoneIcon.GangTaxi);
+            _app.Menu.AddItem("Last dispatch: " + _lastService, PhoneIcon.TextMessage);
             FinishMenu();
         }
 
@@ -1198,7 +1378,8 @@ namespace SHWEZOV.RP.Phone
                 Notify("Fine paid. Wanted level remains until police lose sight of you.");
             }
             else if (index == 4) Notify("Los Santos: city services, transport, medical and law enforcement.");
-            else Notify("Taxi dispatch is the original GTA service. Use the native phone contact; NE RP does not replace it.");
+            else if (index == 5) Notify("Последнее обращение: " + _lastService);
+            else Notify("Такси вызывается через штатный контакт GTA.");
         }
 
         private void ShowSettings()
@@ -1433,13 +1614,13 @@ namespace SHWEZOV.RP.Phone
             string zone = Function.Call<string>(Hash.GET_NAME_OF_ZONE,
                 Game.Player.Character.Position.X, Game.Player.Character.Position.Y, Game.Player.Character.Position.Z);
             string area = Game.GetLocalizedString(zone);
-            if (string.IsNullOrEmpty(area) || area == "NULL") area = "LOS SANTOS";
-            string hud = "NE RP   |   " + day.ToString("00") + "/" + month.ToString("00") + " " +
+            if (string.IsNullOrEmpty(area) || area == "NULL") area = "ЛОС-САНТОС";
+            string hud = "ШВЕЦОВ RP   |   " + day.ToString("00") + "/" + month.ToString("00") + " " +
                 hour.ToString("00") + ":" + minute.ToString("00") + "   |   " + area +
                 "   |   $" + Game.Player.Money.ToString("N0", CultureInfo.InvariantCulture) +
-                "   |   BANK $" + _bankBalance.ToString("N0", CultureInfo.InvariantCulture) +
-                "   |   HP " + Game.Player.Character.Health + "   |   H " + _hunger + " T " + _thirst +
-                "   |   LV " + _level + "   |   W " + Game.Player.WantedLevel;
+                "   |   БАНК $" + _bankBalance.ToString("N0", CultureInfo.InvariantCulture) +
+                "   |   ЗДОРОВЬЕ " + Game.Player.Character.Health + "   |   ГОЛОД " + _hunger + " ЖАЖДА " + _thirst +
+                "   |   УР. " + _level + "   |   РОЗЫСК " + Game.Player.WantedLevel;
 
             Function.Call(Hash.DRAW_RECT, 0.5f, 0.968f, 0.965f, 0.044f, 8, 10, 15, 155);
             Function.Call(Hash.SET_TEXT_FONT, 0);
@@ -1475,6 +1656,21 @@ namespace SHWEZOV.RP.Phone
                     else if (key == "LastName") _lastName = value;
                     else if (key == "Age" && int.TryParse(value, out n)) _age = Math.Max(18, Math.Min(65, n));
                     else if (key == "AppearancePreset" && int.TryParse(value, out n)) _appearancePreset = Math.Max(0, Math.Min(4, n));
+                    else if (key == "HairStyle" && int.TryParse(value, out n)) _hairStyle = Math.Max(0, n);
+                    else if (key == "HairColor" && int.TryParse(value, out n)) _hairColor = Math.Max(0, Math.Min(63, n));
+                    else if (key == "EyeColor" && int.TryParse(value, out n)) _eyeColor = Math.Max(0, Math.Min(31, n));
+                    else if (key == "OutfitPreset" && int.TryParse(value, out n)) _outfitPreset = Math.Max(0, n);
+                    else if (key.StartsWith("Face") && int.TryParse(key.Substring(4), out n) && n >= 0 && n < 20)
+                    { float f; if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out f)) _faceFeatures[n] = Math.Max(-1.0f, Math.Min(1.0f, f)); }
+                    else if (key == "Health" && int.TryParse(value, out n)) _savedHealth = Math.Max(100, n);
+                    else if (key == "Armor" && int.TryParse(value, out n)) _savedArmor = Math.Max(0, Math.Min(100, n));
+                    else if (key == "Wanted" && int.TryParse(value, out n)) _savedWanted = Math.Max(0, Math.Min(5, n));
+                    else if (key == "InsideHome" && bool.TryParse(value, out b)) _insideHome = b;
+                    else if (key == "HomeVehicleStored" && bool.TryParse(value, out b)) _homeVehicleStored = b;
+                    else if (key == "HomeVehicleModel" && int.TryParse(value, out n)) _homeVehicleModel = n;
+                    else if (key == "HomeVehicleHealth" && int.TryParse(value, out n)) _homeVehicleHealth = n;
+                    else if (key == "HomeVehicleHeading") { float f; if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out f)) _homeVehicleHeading = f; }
+                    else if (key == "DispatchCount" && int.TryParse(value, out n)) _dispatchRequestCount = Math.Max(0, n);
                     else if (key == "Gender") _gender = value;
                     else if (key == "Nationality") _nationality = value;
                     else if (key == "CharacterCreated" && bool.TryParse(value, out b)) _characterCreated = b;
@@ -1538,13 +1734,9 @@ namespace SHWEZOV.RP.Phone
         private void CallDispatch(string message)
         {
             _lastService = message;
-            try
-            {
-                appTextMessage.Send("NE RP Dispatch: " + message, MessageSender.Multiplayer);
-                _dispatchPending = _dispatchContact >= 0;
-                _dispatchCallEndAt = -1;
-            }
-            catch (Exception ex) { Log("DISPATCH-ERROR: " + ex.Message); }
+            _dispatchRequestCount++;
+            SaveData();
+            Log("LOCAL DISPATCH REQUEST: " + message);
         }
 
         private void SaveData()
@@ -1557,12 +1749,42 @@ namespace SHWEZOV.RP.Phone
                     _savedY = Game.Player.Character.Position.Y;
                     _savedZ = Game.Player.Character.Position.Z;
                     _cashBalance = Game.Player.Money;
+                    _savedHealth = Game.Player.Character.Health;
+                    _savedArmor = Function.Call<int>((Hash)0x9483AF821605B1D8, Game.Player.Character.Handle);
+                    _savedWanted = Game.Player.WantedLevel;
                 }
                 string[] lines =
                 {
                     "Name=" + _characterName, "FirstName=" + _firstName, "LastName=" + _lastName,
                     "Age=" + _age, "Gender=" + _gender, "Nationality=" + _nationality,
                     "AppearancePreset=" + _appearancePreset,
+                    "HairStyle=" + _hairStyle, "HairColor=" + _hairColor, "EyeColor=" + _eyeColor,
+                    "OutfitPreset=" + _outfitPreset,
+                    "Face0=" + _faceFeatures[0].ToString(CultureInfo.InvariantCulture),
+                    "Face1=" + _faceFeatures[1].ToString(CultureInfo.InvariantCulture),
+                    "Face2=" + _faceFeatures[2].ToString(CultureInfo.InvariantCulture),
+                    "Face3=" + _faceFeatures[3].ToString(CultureInfo.InvariantCulture),
+                    "Face4=" + _faceFeatures[4].ToString(CultureInfo.InvariantCulture),
+                    "Face5=" + _faceFeatures[5].ToString(CultureInfo.InvariantCulture),
+                    "Face6=" + _faceFeatures[6].ToString(CultureInfo.InvariantCulture),
+                    "Face7=" + _faceFeatures[7].ToString(CultureInfo.InvariantCulture),
+                    "Face8=" + _faceFeatures[8].ToString(CultureInfo.InvariantCulture),
+                    "Face9=" + _faceFeatures[9].ToString(CultureInfo.InvariantCulture),
+                    "Face10=" + _faceFeatures[10].ToString(CultureInfo.InvariantCulture),
+                    "Face11=" + _faceFeatures[11].ToString(CultureInfo.InvariantCulture),
+                    "Face12=" + _faceFeatures[12].ToString(CultureInfo.InvariantCulture),
+                    "Face13=" + _faceFeatures[13].ToString(CultureInfo.InvariantCulture),
+                    "Face14=" + _faceFeatures[14].ToString(CultureInfo.InvariantCulture),
+                    "Face15=" + _faceFeatures[15].ToString(CultureInfo.InvariantCulture),
+                    "Face16=" + _faceFeatures[16].ToString(CultureInfo.InvariantCulture),
+                    "Face17=" + _faceFeatures[17].ToString(CultureInfo.InvariantCulture),
+                    "Face18=" + _faceFeatures[18].ToString(CultureInfo.InvariantCulture),
+                    "Face19=" + _faceFeatures[19].ToString(CultureInfo.InvariantCulture),
+                    "Health=" + _savedHealth, "Armor=" + _savedArmor, "Wanted=" + _savedWanted,
+                    "InsideHome=" + _insideHome, "HomeVehicleStored=" + _homeVehicleStored,
+                    "HomeVehicleModel=" + _homeVehicleModel, "HomeVehicleHealth=" + _homeVehicleHealth,
+                    "HomeVehicleHeading=" + _homeVehicleHeading.ToString(CultureInfo.InvariantCulture),
+                    "DispatchCount=" + _dispatchRequestCount,
                     "CharacterCreated=" + _characterCreated, "CitizenId=" + _citizenId,
                     "Cash=" + _cashBalance,
                     "SavedX=" + _savedX.ToString(CultureInfo.InvariantCulture),
