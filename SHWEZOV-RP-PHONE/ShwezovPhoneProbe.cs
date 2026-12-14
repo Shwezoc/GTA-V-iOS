@@ -923,9 +923,7 @@ namespace SHWEZOV.RP.Phone
         {
             ResetMenu(Screen.Inventory, "INVENTORY / NEEDS");
             _app.Menu.AddItem("Water bottles: " + _water, PhoneIcon.Attachment);
-            _app.Menu.AddItem("Food portions: " + _food, PhoneIcon.Bawsaq);
-            _app.Menu.AddItem("Buy water - $25", PhoneIcon.Save);
-            _app.Menu.AddItem("Buy food - $50", PhoneIcon.Save);
+            _app.Menu.AddItem("Basic food portions: " + _food, PhoneIcon.Bawsaq);
             _app.Menu.AddItem("Drink water", PhoneIcon.Ticked);
             _app.Menu.AddItem("Eat food", PhoneIcon.Ticked);
             _app.Menu.AddItem("Hunger " + _hunger + "  Thirst " + _thirst + "  Energy " + _energy, PhoneIcon.Profile);
@@ -937,37 +935,24 @@ namespace SHWEZOV.RP.Phone
 
         private void HandleInventory(int index)
         {
-            if (index == 2 || index == 3)
-            {
-                int price = index == 2 ? 25 : 50;
-                if (Game.Player.Money < price) { Notify("Not enough cash."); return; }
-                Game.Player.Money -= price;
-                if (index == 2) _water++; else _food++;
-                SaveData();
-                ShowInventory();
-                Notify(index == 2 ? "Water purchased." : "Food purchased.");
-            }
-            else if (index == 4)
+            if (index == 2)
             {
                 if (_water <= 0) { Notify("No water in inventory."); return; }
                 _water--;
                 _thirst = Math.Min(100, _thirst + 40);
-                SaveData();
-                ShowInventory();
-                Notify("You drank water.");
+                SaveData(); ShowInventory(); Notify("You drank water.");
             }
-            else if (index == 5)
+            else if (index == 3)
             {
-                if (_food <= 0) { Notify("No food in inventory."); return; }
+                if (_food <= 0) { Notify("No basic food in inventory."); return; }
                 _food--;
                 _hunger = Math.Min(100, _hunger + 35);
                 _energy = Math.Min(100, _energy + 5);
-                SaveData();
-                ShowInventory();
-                Notify("You ate a meal.");
+                SaveData(); ShowInventory(); Notify("You ate a meal.");
             }
-            else if (index == 6) Notify("Hunger " + _hunger + ", thirst " + _thirst + ", energy " + _energy + ".");
-            else if (index == 7)
+            else if (index == 4)
+                Notify("Hunger " + _hunger + ", thirst " + _thirst + ", energy " + _energy + ".");
+            else if (index == 5)
             {
                 int nearest = FindNearestStore();
                 if (nearest >= 0)
@@ -977,7 +962,6 @@ namespace SHWEZOV.RP.Phone
                     Notify("Nearest 24/7 marked on GPS: " + StoreNames[nearest] + ". Go there and open the store from the phone.");
                 }
             }
-            else Notify("Keep your hunger, thirst and energy under control.");
         }
 
         private static readonly string[] StoreNames = {
