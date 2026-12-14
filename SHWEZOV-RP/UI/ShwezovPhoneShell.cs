@@ -21,6 +21,9 @@ internal sealed class ShwezovPhoneShell
     private int _selected;
     private PhonePage? _page;
     private List<MenuItem> _items = new();
+    private DateTime _lastTouchLogUtc = DateTime.MinValue;
+    private float _lastCursorX = float.NaN;
+    private float _lastCursorY = float.NaN;
 
     private const float CenterX = 0.82f;
     // DrawRect uses normalized screen coordinates. Compress X so the phone keeps
@@ -57,6 +60,7 @@ internal sealed class ShwezovPhoneShell
 
     public void Tick()
     {
+        ProbeTouchCursor();
         // Always suppress GTA's built-in iFruit. Read the disabled control state
         // so the same key can open our independent shell instead.
         Function.Call(Hash.DISABLE_CONTROL_ACTION, 0, (int)Control.Phone, true);
@@ -105,6 +109,26 @@ internal sealed class ShwezovPhoneShell
         _unlocked = false;
         _page = null;
         _items.Clear();
+    }
+
+    // The iOS port appears to place the GTA frontend cursor directly under the finger.
+    // Sample the frontend cursor controls first; this is diagnostic only until their
+    // coordinate range and click semantics are confirmed on the user's device.
+    private void ProbeTouchCursor()
+    {
+        float x = Function.Call<float>(Hash.GET_CONTROL_NORMAL, 0, 239);
+        float y = Function.Call<float>(Hash.GET_CONTROL_NORMAL, 0, 240);
+        bool pressed = Function.Call<bool>(Hash.IS_CONTROL_JUST_PRESSED, 0, 237);
+        bool moved = float.IsNaN(_lastCursorX) || Math.Abs(x - _lastCursorX) > 0.002f ||
+                     Math.Abs(y - _lastCursorY) > 0.002f;
+        DateTime now = DateTime.UtcNow;
+        if ((moved || pressed) && (now - _lastTouchLogUtc).TotalMilliseconds >= 100)
+        {
+            FileLogger.Info("TOUCH-CURSOR", $"x={x:F4} y={y:F4} accept={pressed} open={_open}");
+            _lastTouchLogUtc = now;
+            _lastCursorX = x;
+            _lastCursorY = y;
+        }
     }
 
     private void HandleHomeInput()
