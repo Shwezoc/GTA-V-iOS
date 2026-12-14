@@ -31,6 +31,7 @@ public sealed class NativeIfruitProbe
     private DateTime _rawScanUntil = DateTime.MinValue;
     private DateTime _lastRawScan = DateTime.MinValue;
     private const int PhoneControl = 27; // INPUT_PHONE
+    private const ulong GetMobilePhoneRenderIdHash = 0xB4A53E05F68B6FA1;
     private const int RawScanIntervalMs = 250;
     private const int RawScanDurationSeconds = 15;
     private const int RawScanLimit = 180;
@@ -48,6 +49,7 @@ public sealed class NativeIfruitProbe
             int state = Read(PhoneStateGlobal);
             int selected = Read(SelectedAppGlobal);
             int scaleform = Read(PhoneScaleformHandleGlobal);
+            int nativeRenderId = Function.Call<int>((Hash)GetMobilePhoneRenderIdHash);
 
             // Capture the initial (normally phone-closed) baseline before the user opens iFruit.
             if (_previousRawSnapshot == null)
@@ -83,7 +85,8 @@ public sealed class NativeIfruitProbe
                 report.Append("owner=").Append(owner)
                       .Append(" state=").Append(state)
                       .Append(" selected=").Append(selected)
-                      .Append(" scaleform=").Append(scaleform)
+                      .Append(" scaleformGlobal=").Append(scaleform)
+                      .Append(" nativeRenderId=").Append(nativeRenderId)
                       .Append(" flags=").Append(Read(CellphoneFlagsGlobal))
                       .Append(" page=").Append(Read(GridPageGlobal))
                       .Append(" highlight=").Append(Read(GridSelectionGlobal))
@@ -111,6 +114,8 @@ public sealed class NativeIfruitProbe
                           .Append(Read(GridUsedBase + 1 + cell));
                 }
                 FileLogger.Info("IFRUIT-SNAPSHOT", report.ToString());
+                if (nativeRenderId != 0 || state != 0 || scaleform != 0)
+                    FileLogger.Info("IFRUIT-NATIVE", "GET_MOBILE_PHONE_RENDER_ID=" + nativeRenderId + " legacyState=" + state + " legacyScaleform=" + scaleform);
             }
 
             if (scanDue)
