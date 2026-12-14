@@ -1746,6 +1746,9 @@ namespace SHWEZOV.RP.Phone
                     else if (key == "Hud" && bool.TryParse(value, out b)) _hudEnabled = b;
                 }
                 _shiftActive = false;
+                // Restore saved identity even when VPORT already loaded the same model.
+                _spawnPending = _characterCreated;
+                if (_characterCreated) _cashRestorePending = true;
             }
             catch (Exception ex) { Log("LOAD-ERROR: " + ex.Message); }
         }
