@@ -32,7 +32,7 @@ namespace SHWEZOV.RP.Phone
         private readonly int[] _relationshipScores = new int[5];
         private float _savedX = 1854f, _savedY = 3686f, _savedZ = 34f;
         private int _level = 1, _experience, _bankBalance = 500, _dirtyMoney;
-        private string _job = "Безработный", _lastTransaction = "Account created";
+        private string _job = "Безработный", _lastTransaction = "Счёт открыт";
         private int _hunger = 100, _thirst = 100, _energy = 100, _stress = 0;
         private int _lastNeedsTick, _lastSaveTick;
         private bool _shiftActive, _hasHome, _hasRoom, _hasVehicle, _driversLicense;
@@ -46,7 +46,7 @@ namespace SHWEZOV.RP.Phone
         private int _gangReputation;
         private bool _crimeRunActive;
         private int _crimeX, _crimeY, _crimeZ;
-        private string _lastService = "No requests";
+        private string _lastService = "Обращений нет";
         private int _dispatchRequestCount;
         private bool _jobBlipsCreated, _storeBlipsCreated;
         private readonly int[] _jobBlips = new int[7];
@@ -279,7 +279,7 @@ namespace SHWEZOV.RP.Phone
 
         private void ShowWelcome()
         {
-            ResetMenu(Screen.Welcome, "SHWEZOV RP");
+            ResetMenu(Screen.Welcome, "ШВЕЦОВ RP");
             _app.Menu.AddItem("Создать персонажа", PhoneIcon.Profile);
             _app.Menu.AddItem("Ролевой мир / офлайн", PhoneIcon.Multiplayer);
             _app.Menu.AddItem("Персонаж сохраняется на устройстве", PhoneIcon.Save);
@@ -378,7 +378,7 @@ namespace SHWEZOV.RP.Phone
         {
             if (string.IsNullOrWhiteSpace(_firstName) || string.IsNullOrWhiteSpace(_lastName))
             {
-                Notify("Enter both first and last name before creating the character.");
+                Notify("Укажи имя и фамилию перед созданием персонажа.");
                 return;
             }
 
@@ -397,11 +397,11 @@ namespace SHWEZOV.RP.Phone
             _savedX = 1854f; _savedY = 3686f; _savedZ = 34f;
             _modelRequested = false; _modelApplied = false; _appearanceApplied = false;
             _spawnPending = true; _cashRestorePending = true;
-            _lastTransaction = "New citizen account: $1,000 cash / $500 bank";
-            _lastService = "New resident of Sandy Shores, Blaine County";
+            _lastTransaction = "Новый счёт гражданина: $1 000 наличными / $500 в банке";
+            _lastService = "Новый житель Сэнди-Шорс, округ Блейн";
             SaveData();
             ShowPassport();
-            Notify("Character created. State ID issued. Starting funds: $1,000 cash and $500 in Maze Bank.");
+            Notify("Персонаж создан. Паспорт Сан-Андреас выдан. На руках $1 000, на банковском счёте $500.");
         }
 
         private void UpdateCharacterModel()
@@ -505,7 +505,7 @@ namespace SHWEZOV.RP.Phone
             _app.Menu.AddItem("ШТАТ САН-АНДРЕАС", PhoneIcon.Profile);
             _app.Menu.AddItem("ФИО: " + _characterName, PhoneIcon.Profile);
             _app.Menu.AddItem("Возраст: " + _age + "  |  " + (_gender == "Male" ? "Мужчина" : "Женщина"), PhoneIcon.Calendar);
-            _app.Menu.AddItem("Гражданство: " + _nationality, PhoneIcon.Checklist);
+            _app.Menu.AddItem("Гражданство: " + (_nationality == "American" ? "США" : (_nationality == "Canadian" ? "Канада" : (_nationality == "Mexican" ? "Мексика" : "Великобритания"))), PhoneIcon.Checklist);
             _app.Menu.AddItem("Номер гражданина: NE-" + _citizenId.ToString("000000"), PhoneIcon.Checklist);
             _app.Menu.AddItem("Адрес: Сэнди-Шорс, округ Блейн", PhoneIcon.Location);
             _app.Menu.AddItem("Водительское удостоверение: не выдано", PhoneIcon.Gang);
@@ -573,18 +573,18 @@ namespace SHWEZOV.RP.Phone
                 if (Game.Player.Money < amount) { Notify("Недостаточно наличных."); return; }
                 Game.Player.Money -= amount;
                 _bankBalance += amount;
-                _lastTransaction = "Deposit $" + amount;
+                _lastTransaction = "Внести $" + amount;
             }
             else if (index == 4 || index == 6)
             {
                 if (_bankBalance < amount) { Notify("Недостаточно средств."); return; }
                 _bankBalance -= amount;
                 Game.Player.Money += amount;
-                _lastTransaction = "Withdrawal $" + amount;
+                _lastTransaction = "Снятие $" + amount;
             }
             SaveData();
             ShowWallet();
-            Notify(_lastTransaction + " complete.");
+            Notify(_lastTransaction + " выполнено.");
         }
 
         private void ShowDocuments()
@@ -1340,7 +1340,7 @@ namespace SHWEZOV.RP.Phone
             _app.Menu.AddItem("Оплатить штраф полиции — $500", PhoneIcon.Sniper);
             _app.Menu.AddItem("Информация о городе", PhoneIcon.Checklist);
             _app.Menu.AddItem("Такси — штатная служба GTA", PhoneIcon.GangTaxi);
-            _app.Menu.AddItem("Last dispatch: " + _lastService, PhoneIcon.TextMessage);
+            _app.Menu.AddItem("Последнее обращение: " + _lastService, PhoneIcon.TextMessage);
             FinishMenu();
         }
 
@@ -1385,7 +1385,7 @@ namespace SHWEZOV.RP.Phone
         private void ShowSettings()
         {
             ResetMenu(Screen.Settings, "НАСТРОЙКИ ШВЕЦОВ RP");
-            _app.Menu.AddItem("Интерфейс: " + (_hudEnabled ? "ON" : "ВЫКЛ"), PhoneIcon.Settings1);
+            _app.Menu.AddItem("Интерфейс: " + (_hudEnabled ? "ВКЛ" : "ВЫКЛ"), PhoneIcon.Settings1);
             _app.Menu.AddItem("Имя персонажа: " + _characterName, PhoneIcon.Profile);
             _app.Menu.AddItem("Сохранить профиль", PhoneIcon.Save);
             _app.Menu.AddItem("Восстановить потребности до 100", PhoneIcon.Ticked);
@@ -1469,7 +1469,7 @@ namespace SHWEZOV.RP.Phone
         private void ShowCrime()
         {
             ResetMenu(Screen.Crime, "ПРЕСТУПНОСТЬ И БАНДЫ");
-            _app.Menu.AddItem("Принадлежность: " + _gang, PhoneIcon.Gang);
+            _app.Menu.AddItem("Принадлежность: " + (_gang == "Grove Street Families" ? "Семья Гроув-стрит" : (_gang == "Ballas" ? "Баллас" : (_gang == "Los Santos Vagos" ? "Вагос" : "Без банды"))), PhoneIcon.Gang);
             _app.Menu.AddItem("Вступить в Семью Гроув-стрит", PhoneIcon.Multiplayer);
             _app.Menu.AddItem("Вступить в Баллас", PhoneIcon.Gang);
             _app.Menu.AddItem("Вступить в Вагос", PhoneIcon.Gang);
