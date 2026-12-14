@@ -2,6 +2,9 @@ name: Build SHWEZOV RP Phone Mod
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/shwezov-rp-phone-ift
 
 permissions:
   contents: read
