@@ -218,12 +218,6 @@ namespace SHWEZOV.RP.Phone
                 Game.Player.Money += amount;
                 _lastTransaction = "Withdraw $" + amount;
             }
-            else
-            {
-                Notify("NE Bank balance: $" + _bankBalance.ToString("N0", CultureInfo.InvariantCulture));
-                return;
-            }
-
             SaveData();
             ShowBank();
             Notify(_lastTransaction + " completed.");
@@ -325,7 +319,7 @@ namespace SHWEZOV.RP.Phone
 
         private void Notify(string message)
         {
-            GTA.UI.Screen.ShowSubtitle("~b~NE RP~s~: " + message, 5000);
+            GTA.UI.Screen.ShowSubtitle("~b~NE RP~s~: " + message);
             Log(message);
         }
 
