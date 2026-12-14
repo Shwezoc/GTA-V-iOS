@@ -38,7 +38,7 @@ namespace SHWEZOV.RP.Phone
         private bool _shiftActive, _hasHome, _hasRoom, _hasVehicle, _driversLicense;
         private int _shiftStartedAt, _shiftX, _shiftY, _shiftZ, _shiftPayout = 350;
         private int _rentPaidDay = -1;
-        private bool _insideHome, _homeIplRequested, _homeVehicleStored, _homeVehicleSpawnPending;
+        private bool _insideHome, _homeIplRequested, _homeVehicleStored, _homeVehicleSpawnPending, _modelFallback;
         private int _lastHomePromptAt, _homeVehicleModel, _homeVehicleHealth = 1000, _homeVehicleRequestedAt;
         private float _homeVehicleHeading;
         private string _vehicleName = "Нет";
@@ -300,7 +300,7 @@ namespace SHWEZOV.RP.Phone
             _app.Menu.AddItem("Возраст: " + _age, PhoneIcon.Calendar);
             _app.Menu.AddItem("Пол: " + (_gender == "Male" ? "Мужчина" : "Женщина"), PhoneIcon.Profile);
             _app.Menu.AddItem("Гражданство: " + (_nationality == "American" ? "США" : (_nationality == "Canadian" ? "Канада" : (_nationality == "Mexican" ? "Мексика" : "Великобритания"))), PhoneIcon.Checklist);
-            _app.Menu.AddItem("Тон и тип внешности: " + (_appearancePreset + 1) + " / 5", PhoneIcon.Attachment);
+            _app.Menu.AddItem("Стиль одежды: " + (_appearancePreset + 1) + " / 5", PhoneIcon.Attachment);
             _app.Menu.AddItem("Причёска: " + (_hairStyle + 1), PhoneIcon.Profile);
             _app.Menu.AddItem("Цвет волос: " + (_hairColor + 1), PhoneIcon.Profile);
             _app.Menu.AddItem("Цвет глаз: " + (_eyeColor + 1), PhoneIcon.Profile);
@@ -409,11 +409,20 @@ namespace SHWEZOV.RP.Phone
             if (!_characterCreated || Game.GameTime - _lastModelAttempt < 2500) return;
             int model = Function.Call<int>((Hash)0xD24D37CC275948CC,
                 _gender == "Female" ? "mp_f_freemode_01" : "mp_m_freemode_01");
+            _modelFallback = false;
             if (!Function.Call<bool>((Hash)0x35B9E0803292B641, model) ||
                 !Function.Call<bool>((Hash)0xC0296A2EDF545E92, model))
             {
-                Log("CHARACTER: freemode model is not present in this game build: " + _gender);
-                return;
+                model = Function.Call<int>((Hash)0xD24D37CC275948CC,
+                    _gender == "Female" ? "a_f_y_business_02" : "a_m_y_business_01");
+                _modelFallback = true;
+                if (!Function.Call<bool>((Hash)0x35B9E0803292B641, model) ||
+                    !Function.Call<bool>((Hash)0xC0296A2EDF545E92, model))
+                {
+                    Log("CHARACTER: no supported custom citizen model is present in this game build.");
+                    return;
+                }
+                if (!_modelRequested) Log("CHARACTER: freemode unavailable; using civilian model fallback.");
             }
 
             int currentModel = 0;
@@ -426,6 +435,8 @@ namespace SHWEZOV.RP.Phone
             }
 
             _lastModelAttempt = Game.GameTime;
+            _modelApplied = false;
+            _appearanceApplied = false;
             if (!Function.Call<bool>((Hash)0x98A4EB5D89A0C952, model))
             {
                 Function.Call((Hash)0x963D27A58DF860AC, model);
@@ -471,8 +482,11 @@ namespace SHWEZOV.RP.Phone
                 Function.Call((Hash)0x262B14F48D29DE80, ped, 2, _hairStyle % hairCount, 0, 0);
             Function.Call((Hash)0x4CFFC65454C93A49, ped, _hairColor, (_hairColor + 1) % 64);
             Function.Call((Hash)0x50B56988B170AFDF, ped, _eyeColor % 32);
-            for (int i = 0; i < _faceFeatures.Length; i++)
-                Function.Call((Hash)0xDAE61414743C8D1D, ped, i, _faceFeatures[i]);
+            if (!_modelFallback)
+            {
+                for (int i = 0; i < _faceFeatures.Length; i++)
+                    Function.Call((Hash)0xDAE61414743C8D1D, ped, i, _faceFeatures[i]);
+            }
             _appearanceApplied = true;
             Log("CHARACTER: appearance preset " + (_appearancePreset + 1) + " applied.");
         }
