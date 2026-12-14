@@ -52,6 +52,10 @@ public sealed class Runtime
 
     public void Tick()
     {
+        // Draw the RP HUD first so phone diagnostics or gameplay systems cannot
+        // prevent the overlay from being rendered during this frame.
+        _ui.DrawHud(DateTime.UtcNow < _notificationUntil ? _notification : "");
+
         _ui.Tick();
         string? phoneDiagnostic = _ifruitProbe.Poll();
         if (!string.IsNullOrEmpty(phoneDiagnostic))
@@ -60,7 +64,6 @@ public sealed class Runtime
         _jobs.Tick(); _life.Tick(); _crime.Tick(); _social.Tick(); _character.Tick(); _transport.Tick();
         EnforceVehicleRules();
         if (DateTime.UtcNow >= _autosave) { Save(); _autosave = DateTime.UtcNow.AddMinutes(2); }
-        _ui.DrawHud(DateTime.UtcNow < _notificationUntil ? _notification : "");
     }
 
     private void Activate(PhonePage page, int i)
