@@ -10,16 +10,16 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: sd-phone/package-lock.json
       - name: Checkout SD Phone frontend
         uses: actions/checkout@v4
         with:
           repository: Samuels-Development/sd-phone
           path: sd-phone
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: sd-phone/package-lock.json
       - name: Build original SD Phone demo frontend
         working-directory: sd-phone
         run: |
@@ -32,7 +32,7 @@ jobs:
           mkdir -p ios/Resources
           rm -rf ios/Resources/SHWEZOV-PHONE
           cp -R sd-phone/web/build-demo ios/Resources/SHWEZOV-PHONE
-          cp sd-phone/LICENSE ios/Resources/SHWEZOV-PHONE-LICENSE
+          cp sd-phone/LICENSE ios/Resources/SHWEZOV-PHONE/LICENSE
       - name: Build iOS app
         run: |
           xcodebuild -project ios/ShwezovGTAV.xcodeproj -scheme ShwezovGTAV -sdk iphoneos -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Game.xcarchive" CODE_SIGNING_ALLOWED=NO archive
