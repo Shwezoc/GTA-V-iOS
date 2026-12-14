@@ -2,7 +2,7 @@ name: SHWEZOV RP Build
 
 on:
   push:
-    branches: [shwezov-rp]
+    branches: [shwezov-rp, shwezov-rp-diagnostic-v1.1]
     tags: [shwezov-rp-v*]
   workflow_dispatch:
 
@@ -38,17 +38,10 @@ jobs:
           Copy-Item "SHWEZOV-RP\bin\Release\net8.0\SHWEZOV.RP.dll" package\scripts\
           Copy-Item "SHWEZOV-RP\Config\SHWEZOV.json" package\
           Copy-Item "SHWEZOV-RP\README_RU.md" package\
-          Compress-Archive -Path package\* -DestinationPath "SHWEZOV-RP-Alpha.zip" -Force
+          Compress-Archive -Path package\* -DestinationPath "SHWEZOV-RP-Alpha-Diagnostic.zip" -Force
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SHWEZOV-RP-Alpha
-          path: SHWEZOV-RP-Alpha.zip
+          name: SHWEZOV-RP-v1.1-DIAGNOSTIC
+          path: SHWEZOV-RP-Alpha-Diagnostic.zip
           if-no-files-found: error
-      - name: Publish tagged release
-        if: startsWith(github.ref, 'refs/tags/shwezov-rp-v')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: SHWEZOV-RP-Alpha.zip
-          name: SHWEZOV RP ${{ github.ref_name }}
-          generate_release_notes: true

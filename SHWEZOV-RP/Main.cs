@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using GTA;
 using SHWEZOV.RP.Core;
 
@@ -8,6 +9,7 @@ public sealed class Main : Script
 {
     private readonly Runtime _runtime;
     private bool _tickFaultLogged;
+    private long _tickCount;
 
     public Main()
     {
@@ -36,14 +38,26 @@ public sealed class Main : Script
     private void OnTick(object? sender, EventArgs e)
     {
         if (_tickFaultLogged) return;
+
+        long tick = ++_tickCount;
+        bool diagnosticSample = tick == 1 || tick % 120 == 0;
+        var timer = Stopwatch.StartNew();
+        if (diagnosticSample)
+            FileLogger.Info("TICK", "ENTER #" + tick);
+
         try
         {
-            _runtime.Tick();
+            _runtime.Tick(diagnosticSample);
+            timer.Stop();
+            if (diagnosticSample)
+                FileLogger.Info("TICK", "EXIT #" + tick + " elapsedMs=" + timer.ElapsedMilliseconds);
         }
         catch (Exception ex)
         {
+            timer.Stop();
             _tickFaultLogged = true;
-            FileLogger.Error("FATAL", "Runtime.Tick failed; further ticks are paused to prevent log flooding", ex);
+            FileLogger.Error("FATAL", "Runtime.Tick failed at tick #" + tick +
+                " after " + timer.ElapsedMilliseconds + "ms; further ticks are paused", ex);
         }
     }
 }

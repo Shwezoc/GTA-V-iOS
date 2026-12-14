@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using GTA;
 using GTA.Native;
 using SHWEZOV.RP.Core;
@@ -50,20 +51,60 @@ public sealed class Runtime
         FileLogger.Info("BOOT", "Runtime shutdown requested");
     }
 
-    public void Tick()
+    public void Tick(bool diagnosticSample)
     {
-        // Draw the RP HUD first so phone diagnostics or gameplay systems cannot
-        // prevent the overlay from being rendered during this frame.
+        // Sampled stage boundaries make a blocked native/UI call identifiable
+        // without synchronous file I/O on every rendered frame.
+        if (diagnosticSample)
+        {
+            RunSampledStage("ui.DrawHud", () => _ui.DrawHud(DateTime.UtcNow < _notificationUntil ? _notification : ""));
+            RunSampledStage("ui.Tick", () => _ui.Tick());
+            RunSampledStage("ifruit.Poll", () => LogPhoneDiagnostic(_ifruitProbe.Poll()));
+            RunSampledStage("jobs.Tick", () => _jobs.Tick());
+            RunSampledStage("life.Tick", () => _life.Tick());
+            RunSampledStage("crime.Tick", () => _crime.Tick());
+            RunSampledStage("social.Tick", () => _social.Tick());
+            RunSampledStage("character.Tick", () => _character.Tick());
+            RunSampledStage("transport.Tick", () => _transport.Tick());
+            RunSampledStage("vehicleRules", EnforceVehicleRules);
+            if (DateTime.UtcNow >= _autosave)
+            {
+                RunSampledStage("autosave", Save);
+                _autosave = DateTime.UtcNow.AddMinutes(2);
+            }
+            return;
+        }
+
         _ui.DrawHud(DateTime.UtcNow < _notificationUntil ? _notification : "");
-
         _ui.Tick();
-        string? phoneDiagnostic = _ifruitProbe.Poll();
-        if (!string.IsNullOrEmpty(phoneDiagnostic))
-            FileLogger.Info("IFRUIT-SNAPSHOT", phoneDiagnostic);
-
+        LogPhoneDiagnostic(_ifruitProbe.Poll());
         _jobs.Tick(); _life.Tick(); _crime.Tick(); _social.Tick(); _character.Tick(); _transport.Tick();
         EnforceVehicleRules();
         if (DateTime.UtcNow >= _autosave) { Save(); _autosave = DateTime.UtcNow.AddMinutes(2); }
+    }
+
+    private static void RunSampledStage(string name, Action action)
+    {
+        FileLogger.Info("STAGE", "BEGIN " + name);
+        var timer = Stopwatch.StartNew();
+        try
+        {
+            action();
+            timer.Stop();
+            FileLogger.Info("STAGE", "END " + name + " elapsedMs=" + timer.ElapsedMilliseconds);
+        }
+        catch (Exception ex)
+        {
+            timer.Stop();
+            FileLogger.Error("STAGE", "THREW " + name + " elapsedMs=" + timer.ElapsedMilliseconds, ex);
+            throw;
+        }
+    }
+
+    private static void LogPhoneDiagnostic(string? diagnostic)
+    {
+        if (!string.IsNullOrEmpty(diagnostic))
+            FileLogger.Info("IFRUIT-SNAPSHOT", diagnostic);
     }
 
     private void Activate(PhonePage page, int i)
