@@ -11,8 +11,8 @@ namespace SHWEZOV.RP.Phone
     {
         private enum Screen
         {
-            Home, Character, Wallet, Documents, Work, Housing,
-            Garage, Inventory, Contacts, Services, Settings, Crime
+            Welcome, Creator, Passport, Home, Character, Wallet, Documents, Work, Housing,
+            Garage, Inventory, Contacts, Services, Settings, Crime, Relationships
         }
 
         private PhoneApp _app;
@@ -22,7 +22,13 @@ namespace SHWEZOV.RP.Phone
         private Screen _screen = Screen.Home;
 
         private string _characterName = "Los Santos Citizen";
-        private int _level = 1, _experience, _bankBalance = 2500, _dirtyMoney;
+        private string _firstName = "New", _lastName = "Citizen";
+        private int _age = 21, _citizenId, _cashBalance = 1000;
+        private string _gender = "Male", _nationality = "American";
+        private bool _characterCreated, _keyboardPending, _modelRequested, _modelApplied, _spawnPending, _cashRestorePending;
+        private int _keyboardField;
+        private float _savedX = 1854f, _savedY = 3686f, _savedZ = 34f;
+        private int _level = 1, _experience, _bankBalance = 500, _dirtyMoney;
         private string _job = "Unemployed", _lastTransaction = "Account created";
         private int _hunger = 100, _thirst = 100, _energy = 100, _stress = 0;
         private int _lastNeedsTick, _lastSaveTick;
@@ -65,6 +71,9 @@ namespace SHWEZOV.RP.Phone
                 InitializePhone();
             }
 
+            UpdateKeyboard();
+            UpdateCharacterModel();
+            RestoreCharacterSpawn();
             UpdateNeeds();
             UpdateShift();
             UpdateCrime();
@@ -87,7 +96,7 @@ namespace SHWEZOV.RP.Phone
                     appIncomingCall.EndCall();
                     _dispatchCallEndAt = -1;
                 }
-                if (_app.IsOpen)
+                if (_app.IsOpen && !_keyboardPending)
                 {
                     int selected;
                     if (_app.Menu.JustSelected(out selected))
@@ -171,8 +180,12 @@ namespace SHWEZOV.RP.Phone
                         case 8: ShowServices(); break;
                         case 9: ShowSettings(); break;
                         case 10: ShowCrime(); break;
+                        case 11: ShowRelationships(); break;
                     }
                     break;
+                case Screen.Welcome: HandleWelcome(index); break;
+                case Screen.Creator: HandleCreator(index); break;
+                case Screen.Passport: Notify("Passport details are stored in your character profile."); break;
                 case Screen.Character: HandleCharacter(index); break;
                 case Screen.Wallet: HandleWallet(index); break;
                 case Screen.Documents: HandleDocuments(index); break;
@@ -184,12 +197,15 @@ namespace SHWEZOV.RP.Phone
                 case Screen.Services: HandleServices(index); break;
                 case Screen.Settings: HandleSettings(index); break;
                 case Screen.Crime: HandleCrime(index); break;
+                case Screen.Relationships: HandleRelationships(index); break;
             }
         }
 
         private void HandleBack()
         {
-            if (_screen == Screen.Home) { _app.RequestClose(); return; }
+            if (_screen == Screen.Home || _screen == Screen.Welcome) { _app.RequestClose(); return; }
+            if (_screen == Screen.Creator) { ShowWelcome(); return; }
+            if (_screen == Screen.Passport) { ShowDocuments(); return; }
             ShowHome();
         }
 
@@ -210,6 +226,7 @@ namespace SHWEZOV.RP.Phone
 
         private void ShowHome()
         {
+            if (!_characterCreated) { ShowWelcome(); return; }
             ResetMenu(Screen.Home, "NE RP");
             _app.Menu.AddItem("Character profile", PhoneIcon.Profile);
             _app.Menu.AddItem("Wallet & bank", PhoneIcon.Bawsaq);
@@ -222,6 +239,154 @@ namespace SHWEZOV.RP.Phone
             _app.Menu.AddItem("City services", PhoneIcon.Call);
             _app.Menu.AddItem("Settings", PhoneIcon.Settings2);
             _app.Menu.AddItem("Crime & gangs", PhoneIcon.Gang);
+            _app.Menu.AddItem("Relationships", PhoneIcon.Profile);
+            FinishMenu();
+        }
+
+        private void ShowWelcome()
+        {
+            ResetMenu(Screen.Welcome, "SHWEZOV RP");
+            _app.Menu.AddItem("Create new character", PhoneIcon.Profile);
+            _app.Menu.AddItem("Roleplay world / offline mode", PhoneIcon.Multiplayer);
+            _app.Menu.AddItem("Your character is saved locally", PhoneIcon.Save);
+            FinishMenu();
+        }
+
+        private void HandleWelcome(int index)
+        {
+            if (index == 0) ShowCreator();
+            else Notify("Create your identity first. Your progress will be saved on this device.");
+        }
+
+        private void ShowCreator()
+        {
+            ResetMenu(Screen.Creator, "CHARACTER CREATION");
+            _app.Menu.AddItem("First name: " + _firstName, PhoneIcon.Profile);
+            _app.Menu.AddItem("Last name: " + _lastName, PhoneIcon.Profile);
+            _app.Menu.AddItem("Age: " + _age, PhoneIcon.Calendar);
+            _app.Menu.AddItem("Gender: " + _gender, PhoneIcon.Profile);
+            _app.Menu.AddItem("Nationality: " + _nationality, PhoneIcon.Checklist);
+            _app.Menu.AddItem("Create character / issue passport", PhoneIcon.Ticked);
+            FinishMenu();
+        }
+
+        private void HandleCreator(int index)
+        {
+            if (index == 0) { BeginKeyboard(1); return; }
+            if (index == 1) { BeginKeyboard(2); return; }
+            if (index == 2) { _age++; if (_age > 65) _age = 18; ShowCreator(); return; }
+            if (index == 3) { _gender = _gender == "Male" ? "Female" : "Male"; ShowCreator(); return; }
+            if (index == 4)
+            {
+                string[] nationalities = { "American", "Canadian", "Mexican", "British" };
+                int current = Array.IndexOf(nationalities, _nationality);
+                _nationality = nationalities[(current + 1 + nationalities.Length) % nationalities.Length];
+                ShowCreator();
+                return;
+            }
+            if (index == 5) CreateCharacter();
+        }
+
+        private void BeginKeyboard(int field)
+        {
+            _keyboardField = field;
+            Function.Call((Hash)0x00DC833F2568DBF6, 1, "FMMC_KEY_TIP8", "", "", "", "", "", 24);
+            _keyboardPending = true;
+        }
+
+        private void UpdateKeyboard()
+        {
+            if (!_keyboardPending) return;
+            int state = Function.Call<int>((Hash)0x0CF2B696BBF945AE);
+            if (state == 0) return;
+            _keyboardPending = false;
+            if (state != 1) { ShowCreator(); return; }
+            string value = Function.Call<string>((Hash)0x8362B09B91893647);
+            if (string.IsNullOrEmpty(value)) { ShowCreator(); return; }
+            value = value.Trim();
+            if (_keyboardField == 1) _firstName = value.Length > 20 ? value.Substring(0, 20) : value;
+            else if (_keyboardField == 2) _lastName = value.Length > 20 ? value.Substring(0, 20) : value;
+            ShowCreator();
+        }
+
+        private void CreateCharacter()
+        {
+            if (string.IsNullOrWhiteSpace(_firstName) || string.IsNullOrWhiteSpace(_lastName))
+            {
+                Notify("Enter both first and last name before creating the character.");
+                return;
+            }
+
+            _characterName = _firstName + " " + _lastName;
+            _citizenId = StableCitizenId();
+            _characterCreated = true;
+            _level = 1; _experience = 0; _job = "Unemployed";
+            _bankBalance = 500; _dirtyMoney = 0; _cashBalance = 1000;
+            Game.Player.Money = 1000;
+            _hunger = 100; _thirst = 100; _energy = 100; _stress = 0;
+            _water = 2; _food = 2;
+            _hasHome = false; _hasRoom = true; _hasVehicle = false; _driversLicense = false;
+            _vehicleName = "None"; _gang = "Independent"; _gangReputation = 0;
+            _shiftActive = false; _crimeRunActive = false;
+            _rentPaidDay = Function.Call<int>(Hash.GET_CLOCK_DAY_OF_MONTH);
+            _savedX = 1854f; _savedY = 3686f; _savedZ = 34f;
+            _modelRequested = false; _modelApplied = false; _spawnPending = true; _cashRestorePending = true;
+            _lastTransaction = "New citizen account: $1,000 cash / $500 bank";
+            _lastService = "New resident of Sandy Shores, Blaine County";
+            SaveData();
+            ShowPassport();
+            Notify("Character created. State ID issued. Starting funds: $1,000 cash and $500 in Maze Bank.");
+        }
+
+        private void UpdateCharacterModel()
+        {
+            if (!_characterCreated || _modelApplied) return;
+            int model = Function.Call<int>((Hash)0xD24D37CC275948CC,
+                _gender == "Female" ? "mp_f_freemode_01" : "mp_m_freemode_01");
+            if (!_modelRequested)
+            {
+                Function.Call((Hash)0x963D27A58DF860AC, model);
+                _modelRequested = true;
+                Log("CHARACTER: requesting freemode model " + _gender);
+            }
+            if (!Function.Call<bool>((Hash)0x98A4EB5D89A0C952, model)) return;
+
+            Function.Call((Hash)0x00A1CADD00108836, Game.Player.Handle, model);
+            int ped = Game.Player.Character.Handle;
+            Function.Call((Hash)0x45EEE61580806D63, ped);
+            Function.Call((Hash)0xE532F5D78798DAAB, model);
+            _modelApplied = true;
+            _spawnPending = true;
+            Log("CHARACTER: freemode model applied.");
+        }
+
+        private void RestoreCharacterSpawn()
+        {
+            if (!_spawnPending || !_characterCreated || !_modelApplied) return;
+            if (Game.Player.Character == null || !Game.Player.Character.Exists()) return;
+            Function.Call((Hash)0x239A3351AC1DA385, Game.Player.Character.Handle,
+                _savedX, _savedY, _savedZ, false, false, false);
+            if (_cashRestorePending)
+            {
+                Game.Player.Money = _cashBalance;
+                _cashRestorePending = false;
+            }
+            _spawnPending = false;
+            Function.Call(Hash.SET_NEW_WAYPOINT, _savedX, _savedY);
+            Log("CHARACTER: spawned at saved RP location.");
+        }
+
+        private void ShowPassport()
+        {
+            ResetMenu(Screen.Passport, "STATE IDENTIFICATION");
+            _app.Menu.AddItem("STATE OF SAN ANDREAS", PhoneIcon.Profile);
+            _app.Menu.AddItem("Name: " + _characterName, PhoneIcon.Profile);
+            _app.Menu.AddItem("Age: " + _age + "  |  " + _gender, PhoneIcon.Calendar);
+            _app.Menu.AddItem("Nationality: " + _nationality, PhoneIcon.Checklist);
+            _app.Menu.AddItem("Citizen ID: NE-" + _citizenId.ToString("000000"), PhoneIcon.Checklist);
+            _app.Menu.AddItem("Address: Sandy Shores, Blaine County", PhoneIcon.Location);
+            _app.Menu.AddItem("Driving licence: NOT ISSUED", PhoneIcon.Gang);
+            _app.Menu.AddItem("Registered vehicle: NONE", PhoneIcon.Gang);
             FinishMenu();
         }
 
@@ -235,6 +400,7 @@ namespace SHWEZOV.RP.Phone
             _app.Menu.AddItem("Hunger " + _hunger + "  Thirst " + _thirst, PhoneIcon.Attachment);
             _app.Menu.AddItem("Energy " + _energy + "  Stress " + _stress, PhoneIcon.Settings1);
             _app.Menu.AddItem("Wanted level: " + Game.Player.WantedLevel, PhoneIcon.Sniper);
+            _app.Menu.AddItem("Open passport", PhoneIcon.Checklist);
             FinishMenu();
         }
 
@@ -247,6 +413,7 @@ namespace SHWEZOV.RP.Phone
             else if (index == 4) Notify("Hunger " + _hunger + ", thirst " + _thirst + ".");
             else if (index == 5) Notify("Energy " + _energy + ", stress " + _stress + ".");
             else if (index == 6) Notify("Wanted level: " + Game.Player.WantedLevel + ".");
+            else if (index == 7) ShowPassport();
         }
 
         private void ShowWallet()
@@ -296,14 +463,16 @@ namespace SHWEZOV.RP.Phone
             _app.Menu.AddItem("Citizen ID: NE-" + StableCitizenId().ToString("000000"), PhoneIcon.Profile);
             _app.Menu.AddItem("Driving licence: " + (_driversLicense ? "VALID" : "NOT ISSUED"), PhoneIcon.Gang);
             _app.Menu.AddItem("Vehicle registration: " + (_hasVehicle ? _vehicleName : "NONE"), PhoneIcon.Checklist);
-            _app.Menu.AddItem("Residence: " + (_hasHome ? "PROPERTY OWNER" : (_hasRoom ? "RENTED ROOM" : "NO ADDRESS")), PhoneIcon.Location);
+            _app.Menu.AddItem("Residence: " + (_hasHome ? "PROPERTY OWNER" : (_hasRoom ? "Sandy Shores, Blaine County" : "NO ADDRESS")), PhoneIcon.Location);
+            _app.Menu.AddItem("Open state passport", PhoneIcon.Profile);
             _app.Menu.AddItem("Issue driving licence - $750", PhoneIcon.Ticked);
             FinishMenu();
         }
 
         private void HandleDocuments(int index)
         {
-            if (index == 4)
+            if (index == 4) { ShowPassport(); return; }
+            if (index == 5)
             {
                 if (_driversLicense) { Notify("Licence already issued."); return; }
                 if (Game.Player.Money < 750) { Notify("Licence costs $750."); return; }
@@ -417,7 +586,7 @@ namespace SHWEZOV.RP.Phone
             else if (index == 3)
             {
                 if (!_hasHome && !_hasRoom) { Notify("You need a residence first."); return; }
-                Function.Call(Hash.SET_NEW_WAYPOINT, _hasHome ? 113.0f : -30.0f, _hasHome ? -1961.0f : -110.0f);
+                Function.Call(Hash.SET_NEW_WAYPOINT, _hasHome ? 113.0f : 1854.0f, _hasHome ? -1961.0f : 3686.0f);
                 Notify("Home waypoint set.");
             }
             else Notify("Housing status is saved in your profile.");
@@ -561,11 +730,11 @@ namespace SHWEZOV.RP.Phone
         {
             ResetMenu(Screen.Services, "CITY SERVICES");
             _app.Menu.AddItem("Call emergency services", PhoneIcon.Call);
-            _app.Menu.AddItem("Request taxi", PhoneIcon.GangTaxi);
             _app.Menu.AddItem("Request mechanic", PhoneIcon.Bennys);
             _app.Menu.AddItem("Request medical aid - $1,000", PhoneIcon.Location);
             _app.Menu.AddItem("Pay police fine - $500", PhoneIcon.Sniper);
             _app.Menu.AddItem("City information", PhoneIcon.Checklist);
+            _app.Menu.AddItem("Taxi: use the native GTA phone service", PhoneIcon.GangTaxi);
             FinishMenu();
         }
 
@@ -576,12 +745,12 @@ namespace SHWEZOV.RP.Phone
                 CallDispatch("Emergency services contacted. Your request is registered.");
                 Notify("Emergency request sent. NE RP Dispatch is calling.");
             }
-            else if (index == 1 || index == 2)
+            else if (index == 1)
             {
-                CallDispatch(index == 1 ? "Taxi requested. Stand by for pickup." : "Mechanic requested. Stand by for assistance.");
+                CallDispatch("Mechanic requested. Stand by for assistance.");
                 Notify(_lastService + ". Dispatch notification sent.");
             }
-            else if (index == 3)
+            else if (index == 2)
             {
                 if (Game.Player.Money < 1000) { Notify("Medical service costs $1,000."); return; }
                 Game.Player.Money -= 1000;
@@ -592,7 +761,7 @@ namespace SHWEZOV.RP.Phone
                 SaveData();
                 Notify("Medical assistance completed.");
             }
-            else if (index == 4)
+            else if (index == 3)
             {
                 if (Game.Player.WantedLevel <= 0) { Notify("No outstanding police fine."); return; }
                 if (Game.Player.Money < 500) { Notify("Fine is $500."); return; }
@@ -602,7 +771,8 @@ namespace SHWEZOV.RP.Phone
                 SaveData();
                 Notify("Fine paid. Wanted level remains until police lose sight of you.");
             }
-            else Notify("Los Santos: city services, transport, medical and law enforcement.");
+            else if (index == 4) Notify("Los Santos: city services, transport, medical and law enforcement.");
+            else Notify("Taxi dispatch is the original GTA service. Use the native phone contact; NE RP does not replace it.");
         }
 
         private void ShowSettings()
@@ -616,6 +786,21 @@ namespace SHWEZOV.RP.Phone
         }
 
         private bool _hudEnabled = true;
+
+        private void ShowRelationships()
+        {
+            ResetMenu(Screen.Relationships, "RELATIONSHIPS");
+            _app.Menu.AddItem("Social profile: " + _characterName, PhoneIcon.Profile);
+            _app.Menu.AddItem("Contacts are managed by the native phone", PhoneIcon.TextMessage);
+            _app.Menu.AddItem("Relationship progression: RP world", PhoneIcon.Multiplayer);
+            FinishMenu();
+        }
+
+        private void HandleRelationships(int index)
+        {
+            if (index == 0) Notify("Your social identity is linked to citizen ID NE-" + _citizenId.ToString("000000") + ".");
+            else Notify("Native phone contacts remain available. Persistent relationship progression is a separate system layer.");
+        }
 
         private void ShowCrime()
         {
@@ -783,6 +968,17 @@ namespace SHWEZOV.RP.Phone
                     string value = line.Substring(split + 1);
                     int n; bool b;
                     if (key == "Name") _characterName = value;
+                    else if (key == "FirstName") _firstName = value;
+                    else if (key == "LastName") _lastName = value;
+                    else if (key == "Age" && int.TryParse(value, out n)) _age = Math.Max(18, Math.Min(65, n));
+                    else if (key == "Gender") _gender = value;
+                    else if (key == "Nationality") _nationality = value;
+                    else if (key == "CharacterCreated" && bool.TryParse(value, out b)) _characterCreated = b;
+                    else if (key == "CitizenId" && int.TryParse(value, out n)) _citizenId = Math.Max(0, n);
+                    else if (key == "Cash" && int.TryParse(value, out n)) { _cashBalance = Math.Max(0, n); _cashRestorePending = true; }
+                    else if (key == "SavedX" && float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out _savedX)) { }
+                    else if (key == "SavedY" && float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out _savedY)) { }
+                    else if (key == "SavedZ" && float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out _savedZ)) { }
                     else if (key == "Level" && int.TryParse(value, out n)) _level = Math.Max(1, n);
                     else if (key == "XP" && int.TryParse(value, out n)) _experience = Math.Max(0, n);
                     else if (key == "Bank" && int.TryParse(value, out n)) _bankBalance = Math.Max(0, n);
@@ -843,9 +1039,23 @@ namespace SHWEZOV.RP.Phone
         {
             try
             {
+                if (_characterCreated && !_spawnPending && Game.Player.Character != null && Game.Player.Character.Exists())
+                {
+                    _savedX = Game.Player.Character.Position.X;
+                    _savedY = Game.Player.Character.Position.Y;
+                    _savedZ = Game.Player.Character.Position.Z;
+                    _cashBalance = Game.Player.Money;
+                }
                 string[] lines =
                 {
-                    "Name=" + _characterName, "Level=" + _level, "XP=" + _experience,
+                    "Name=" + _characterName, "FirstName=" + _firstName, "LastName=" + _lastName,
+                    "Age=" + _age, "Gender=" + _gender, "Nationality=" + _nationality,
+                    "CharacterCreated=" + _characterCreated, "CitizenId=" + _citizenId,
+                    "Cash=" + _cashBalance,
+                    "SavedX=" + _savedX.ToString(CultureInfo.InvariantCulture),
+                    "SavedY=" + _savedY.ToString(CultureInfo.InvariantCulture),
+                    "SavedZ=" + _savedZ.ToString(CultureInfo.InvariantCulture),
+                    "Level=" + _level, "XP=" + _experience,
                     "Bank=" + _bankBalance, "Dirty=" + _dirtyMoney, "Job=" + _job,
                     "LastTransaction=" + _lastTransaction, "Hunger=" + _hunger,
                     "Thirst=" + _thirst, "Energy=" + _energy, "Stress=" + _stress,
