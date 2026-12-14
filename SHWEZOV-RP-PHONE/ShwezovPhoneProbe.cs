@@ -48,7 +48,13 @@ namespace SHWEZOV.RP.Phone
         private int _dispatchCallEndAt = -1;
         private bool _dispatchPending;
         private bool _jobBlipsCreated;
-        private readonly int[] _jobBlips = new int[6];
+        private readonly int[] _jobBlips = new int[7];
+        private bool _recoveryActive, _recoveryPreparing;
+        private int _recoveryVehicle, _recoveryModel, _recoverySearchBlip, _recoveryPrepareStarted;
+        private int _recoveryPhase, _recoveryPayout;
+        private string _recoveryModelName = "", _recoveryDisplayName = "";
+        private float _recoverySearchX, _recoverySearchY, _recoverySearchZ, _recoveryHeading;
+        private float _recoveryDropX, _recoveryDropY, _recoveryDropZ;
 
         private static readonly int[,] Destinations = new int[,]
         {
@@ -83,6 +89,7 @@ namespace SHWEZOV.RP.Phone
             if (_characterCreated && !_jobBlipsCreated) CreateJobBlips();
             UpdateNeeds();
             UpdateShift();
+            UpdateVehicleRecovery();
             UpdateCrime();
             UpdateHud();
 
@@ -552,11 +559,17 @@ namespace SHWEZOV.RP.Phone
             _app.Menu.AddItem(_shiftActive ? "Complete active job" : "Start work shift", PhoneIcon.Ticked);
             _app.Menu.AddItem("Current task: " + (_shiftActive ? "Reach GPS destination" : "No active task"), PhoneIcon.Gps);
             _app.Menu.AddItem("Pay per completed job: $" + _shiftPayout, PhoneIcon.Bawsaq);
+            _app.Menu.AddItem(_recoveryActive || _recoveryPreparing ? "Vehicle recovery: CONTRACT ACTIVE" : "Vehicle recovery: find a parked car", PhoneIcon.Gang);
+            _app.Menu.AddItem("Recovery status / instructions", PhoneIcon.Checklist);
+            _app.Menu.AddItem("Cancel recovery contract", PhoneIcon.Call);
             FinishMenu();
         }
 
         private void HandleWork(int index)
         {
+            if (index == 11) { StartVehicleRecoveryContract(); return; }
+            if (index == 12) { ShowRecoveryStatus(); return; }
+            if (index == 13) { CancelVehicleRecoveryContract("Contract cancelled."); ShowWork(); return; }
             if (index >= 1 && index <= 6)
             {
                 string[] jobs = { "Delivery Driver", "Taxi Driver", "Mechanic", "Truck Driver", "Bus Driver", "Tow Operator" };
@@ -606,6 +619,146 @@ namespace SHWEZOV.RP.Phone
             Notify("Job complete: +$" + _shiftPayout + " and +25 XP.");
         }
 
+        private void StartVehicleRecoveryContract()
+        {
+            if (_recoveryActive || _recoveryPreparing)
+            {
+                Notify("A vehicle recovery contract is already active. Finish or cancel it first.");
+                return;
+            }
+
+            // Each contract creates one unoccupied, parked target vehicle in a search area.
+            // No NPC is removed from a vehicle and no occupied vehicle is ever selected.
+            string[] models = { "blista", "primo", "asea", "stanier", "oracle", "sultan", "buffalo", "intruder", "sentinel", "jackal" };
+            string[] labels = { "Dinka Blista", "Albany Primo", "Declasse Asea", "Vapid Stanier", "Ubermacht Oracle", "Karin Sultan", "Bravado Buffalo", "Karin Intruder", "Ubermacht Sentinel", "Ocelot Jackal" };
+            float[,] search = {
+                { 215f, -810f, 30f, 158f }, { -45f, -1097f, 26f, 70f },
+                { 1156f, -330f, 69f, 10f }, { -1530f, -430f, 35f, 230f },
+                { 1692f, 3757f, 34f, 210f }, { -255f, -2023f, 30f, 250f },
+                { 824f, -1028f, 26f, 90f }, { 1200f, -1270f, 35f, 180f }
+            };
+            float[,] drop = {
+                { 1208f, -3115f, 5f }, { 1180f, -3110f, 5f },
+                { -1155f, -2005f, 13f }, { 1690f, 3760f, 34f }
+            };
+            int pick = Math.Abs(Game.GameTime / 1000) % models.Length;
+            int place = Math.Abs(Game.GameTime / 1700 + 3) % search.GetLength(0);
+            int finish = Math.Abs(Game.GameTime / 2300 + 1) % drop.GetLength(0);
+
+            _recoveryModelName = models[pick];
+            _recoveryDisplayName = labels[pick];
+            _recoveryModel = Function.Call<int>((Hash)0xD24D37CC275948CC, _recoveryModelName);
+            _recoverySearchX = search[place, 0]; _recoverySearchY = search[place, 1];
+            _recoverySearchZ = search[place, 2]; _recoveryHeading = search[place, 3];
+            _recoveryDropX = drop[finish, 0]; _recoveryDropY = drop[finish, 1]; _recoveryDropZ = drop[finish, 2];
+            _recoveryPayout = 1200 + (pick * 175);
+            _recoveryVehicle = 0; _recoveryPhase = 0;
+            _recoveryPreparing = true; _recoveryActive = false;
+            _recoveryPrepareStarted = Game.GameTime;
+            Function.Call((Hash)0x963D27A58DF860AC, _recoveryModel);
+            ShowWork();
+            Notify("Contract received: find a parked " + _recoveryDisplayName + ". Search area marked on GPS. Do not take another vehicle.");
+        }
+
+        private void UpdateVehicleRecovery()
+        {
+            if (!_recoveryPreparing && !_recoveryActive) return;
+
+            if (_recoveryPreparing)
+            {
+                if (!Function.Call<bool>((Hash)0x98A4EB5D89A0C952, _recoveryModel))
+                {
+                    if (Game.GameTime - _recoveryPrepareStarted > 15000)
+                        CancelVehicleRecoveryContract("Target vehicle model failed to load. Contract cancelled.");
+                    return;
+                }
+
+                _recoveryVehicle = Function.Call<int>((Hash)0xAF35D0D2583051B0,
+                    _recoveryModel, _recoverySearchX, _recoverySearchY, _recoverySearchZ,
+                    _recoveryHeading, false, true);
+                if (_recoveryVehicle == 0)
+                {
+                    CancelVehicleRecoveryContract("Could not place the parked target vehicle. Contract cancelled.");
+                    return;
+                }
+
+                Function.Call((Hash)0xAD738C3085FE7E11, _recoveryVehicle, true, true);
+                Function.Call((Hash)0x49733E92263139D1, _recoveryVehicle);
+                Function.Call((Hash)0x8E2530AA8ADA980E, _recoveryVehicle, _recoveryHeading);
+                Function.Call((Hash)0x2497C4717C8B881E, _recoveryVehicle, false, true, false);
+                Function.Call((Hash)0x684785568EF26A22, _recoveryVehicle, true);
+
+                _recoverySearchBlip = Function.Call<int>((Hash)0x46818D79B1F7499A,
+                    _recoverySearchX, _recoverySearchY, _recoverySearchZ, 105f);
+                if (_recoverySearchBlip != 0)
+                    Function.Call((Hash)0x03D7FB09E75D6B7E, _recoverySearchBlip, 5);
+                Function.Call(Hash.SET_NEW_WAYPOINT, _recoverySearchX, _recoverySearchY);
+                _recoveryPreparing = false; _recoveryActive = true; _recoveryPhase = 1;
+                Log("RECOVERY: parked target created: " + _recoveryModelName + " at search area.");
+                Notify("Target is parked and unoccupied. Find the " + _recoveryDisplayName + " inside the marked search zone.");
+                return;
+            }
+
+            if (_recoveryVehicle == 0 || !Function.Call<bool>((Hash)0x7239B21A38F536BA, _recoveryVehicle))
+            {
+                CancelVehicleRecoveryContract("Target vehicle is missing or destroyed. No payout.");
+                return;
+            }
+
+            int playerVehicle = Function.Call<int>(Hash.GET_VEHICLE_PED_IS_IN, Game.Player.Character.Handle, false);
+            if (_recoveryPhase == 1 && playerVehicle == _recoveryVehicle)
+            {
+                _recoveryPhase = 2;
+                if (_recoverySearchBlip != 0)
+                {
+                    Function.Call((Hash)0x86A652570E5F25DD, ref _recoverySearchBlip);
+                    _recoverySearchBlip = 0;
+                }
+                Function.Call(Hash.SET_NEW_WAYPOINT, _recoveryDropX, _recoveryDropY);
+                Notify("Correct vehicle acquired. Deliver the " + _recoveryDisplayName + " to the marked drop-off.");
+                SaveData();
+                return;
+            }
+
+            if (_recoveryPhase == 2 && playerVehicle == _recoveryVehicle)
+            {
+                float distance = Function.Call<float>(Hash.GET_DISTANCE_BETWEEN_COORDS,
+                    Game.Player.Character.Position.X, Game.Player.Character.Position.Y, Game.Player.Character.Position.Z,
+                    _recoveryDropX, _recoveryDropY, _recoveryDropZ, true);
+                if (distance <= 28f)
+                {
+                    Game.Player.Money += _recoveryPayout;
+                    _experience += 40;
+                    if (_experience >= 100) { _experience -= 100; _level++; }
+                    _lastTransaction = "Vehicle recovery: " + _recoveryDisplayName + " +$" + _recoveryPayout;
+                    _recoveryActive = false; _recoveryPhase = 0;
+                    SaveData();
+                    Notify("Vehicle delivered. Contract paid: +$" + _recoveryPayout + " and +40 XP.");
+                }
+            }
+        }
+
+        private void ShowRecoveryStatus()
+        {
+            if (_recoveryPreparing) Notify("Preparing target: " + _recoveryDisplayName + ". Keep the game running.");
+            else if (!_recoveryActive) Notify("No active vehicle recovery contract. Select Vehicle recovery in Employment.");
+            else if (_recoveryPhase == 1) Notify("SEARCH: find the parked, unoccupied " + _recoveryDisplayName + " inside the GPS search zone. It is not marked directly.");
+            else Notify("DELIVERY: drive the exact " + _recoveryDisplayName + " to the drop-off. Reward: $" + _recoveryPayout + ".");
+        }
+
+        private void CancelVehicleRecoveryContract(string reason)
+        {
+            if (_recoverySearchBlip != 0)
+            {
+                Function.Call((Hash)0x86A652570E5F25DD, ref _recoverySearchBlip);
+                _recoverySearchBlip = 0;
+            }
+            if (_recoveryVehicle != 0 && Function.Call<bool>((Hash)0x7239B21A38F536BA, _recoveryVehicle))
+                Function.Call((Hash)0xB736A491E64A32CF, _recoveryVehicle);
+            _recoveryVehicle = 0; _recoveryPreparing = false; _recoveryActive = false; _recoveryPhase = 0;
+            Notify(reason);
+        }
+
         private void GetEmployerLocation(out float x, out float y)
         {
             x = -421f; y = -2789f;
@@ -620,11 +773,11 @@ namespace SHWEZOV.RP.Phone
         {
             try
             {
-                string[] names = { "Courier Depot", "Downtown Cab Co. - Taxi Jobs", "Los Santos Customs - Mechanic Jobs", "Port Freight - Trucking Jobs", "Bus Depot - Driver Jobs", "Tow Yard - Recovery Jobs" };
-                float[] xs = { -421f, 895f, -356f, 1200f, 454f, -192f };
-                float[] ys = { -2789f, -179f, -134f, -3110f, -600f, -1162f };
-                float[] zs = { 6f, 74f, 39f, 5f, 28f, 23f };
-                int[] colors = { 3, 5, 47, 17, 38, 46 };
+                string[] names = { "Courier Depot", "Downtown Cab Co. - Taxi Jobs", "Los Santos Customs - Mechanic Jobs", "Port Freight - Trucking Jobs", "Bus Depot - Driver Jobs", "Tow Yard - Recovery Jobs", "Vehicle Recovery Contracts" };
+                float[] xs = { -421f, 895f, -356f, 1200f, 454f, -192f, 1210f };
+                float[] ys = { -2789f, -179f, -134f, -3110f, -600f, -1162f, -3000f };
+                float[] zs = { 6f, 74f, 39f, 5f, 28f, 23f, 5f };
+                int[] colors = { 3, 5, 47, 17, 38, 46, 5 };
                 for (int i = 0; i < names.Length; i++)
                 {
                     int blip = Function.Call<int>((Hash)0x5A039BB0BCA604B6, xs[i], ys[i], zs[i]);
@@ -638,7 +791,7 @@ namespace SHWEZOV.RP.Phone
                     _jobBlips[i] = blip;
                 }
                 _jobBlipsCreated = true;
-                Log("JOBS: six employer map markers created.");
+                Log("JOBS: seven employer map markers created, including vehicle recovery contracts.");
             }
             catch (Exception ex) { Log("JOBS-BLIPS-ERROR: " + ex.Message); }
         }
