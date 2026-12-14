@@ -15,7 +15,7 @@ namespace SHWEZOV.RP.UI;
 internal sealed class NativeIfruitAppHost
 {
     private const int PhoneOwnerIndex = 21649;
-    private const int PhoneStateGlobal = PhoneOwnerIndex + 1;
+    private const int PhoneStateGlobal = 21611; // Legacy b3889: Global_21610.f_1
     private const int SelectedAppGlobal = PhoneOwnerIndex + 3;
     private const int PhoneScaleformGlobal = 21630;
     private const int CellphoneFlagsGlobal = 9502;
@@ -284,9 +284,19 @@ internal sealed class NativeIfruitAppHost
     {
         foreach (int slot in CandidateSlots)
         {
-            int position = Read(AppField(slot, PositionOffset));
-            if (position == HiddenPosition || position < 0)
-                return slot;
+            int row = AppField(slot, 0);
+            int position = Read(row + PositionOffset);
+            bool unused = position == 0 || position == HiddenPosition;
+
+            // An empty row on this VPORT build is zero-filled, not -99.
+            // Treat it as free only when every other field is also zero.
+            for (int field = 0; field < AppStride && unused; field++)
+            {
+                if (field == PositionOffset) continue;
+                if (Read(row + field) != 0) unused = false;
+            }
+
+            if (unused) return slot;
         }
         return -1;
     }

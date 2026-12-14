@@ -12,7 +12,7 @@ namespace SHWEZOV.RP.Systems;
 public sealed class NativeIfruitProbe
 {
     private const int PhoneOwnerIndex = 21649;
-    private const int PhoneStateGlobal = PhoneOwnerIndex + 1;
+    private const int PhoneStateGlobal = 21611; // Legacy b3889: Global_21610.f_1
     private const int SelectedAppGlobal = PhoneOwnerIndex + 3;
     private const int PhoneScaleformHandleGlobal = 21630;
     private const int CellphoneFlagsGlobal = 9502;
@@ -75,7 +75,10 @@ public sealed class NativeIfruitProbe
                       .Append(" scaleform=").Append(scaleform)
                       .Append(" flags=").Append(Read(CellphoneFlagsGlobal))
                       .Append(" page=").Append(Read(GridPageGlobal))
-                      .Append(" highlight=").Append(Read(GridSelectionGlobal));
+                      .Append(" highlight=").Append(Read(GridSelectionGlobal))
+                      .Append(" | PHONE_WINDOW");
+                for (int index = 21600; index <= 21635; index++)
+                    report.Append(' ').Append(index).Append('=').Append(Read(index));
 
                 report.Append(" | APP_ROWS");
                 foreach (int slot in CandidateSlots)
