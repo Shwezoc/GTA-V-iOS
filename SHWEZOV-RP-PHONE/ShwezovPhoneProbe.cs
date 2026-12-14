@@ -12,7 +12,7 @@ namespace SHWEZOV.RP.Phone
         private enum Screen
         {
             Welcome, Creator, Passport, Home, Character, Wallet, Documents, Work, Housing,
-            Garage, Inventory, Contacts, Services, Settings, Crime, Relationships, RelationshipDetail
+            Garage, Inventory, Stores, Shop, Contacts, Services, Settings, Crime, Relationships, RelationshipDetail
         }
 
         private PhoneApp _app;
@@ -47,8 +47,11 @@ namespace SHWEZOV.RP.Phone
         private int _dispatchContact = -1;
         private int _dispatchCallEndAt = -1;
         private bool _dispatchPending;
-        private bool _jobBlipsCreated;
+        private bool _jobBlipsCreated, _storeBlipsCreated;
         private readonly int[] _jobBlips = new int[7];
+        private readonly int[] _storeBlips = new int[24];
+        private int _selectedStore = -1;
+        private int _soda, _chips, _sandwich, _coffee;
         private bool _recoveryActive, _recoveryPreparing;
         private int _recoveryVehicle, _recoveryModel, _recoverySearchBlip, _recoveryPrepareStarted;
         private int _recoveryPhase, _recoveryPayout;
@@ -87,6 +90,7 @@ namespace SHWEZOV.RP.Phone
             RestoreCharacterSpawn();
             UpdateStoryMarkers();
             if (_characterCreated && !_jobBlipsCreated) CreateJobBlips();
+            if (_characterCreated && !_storeBlipsCreated) CreateStoreBlips();
             UpdateNeeds();
             UpdateShift();
             UpdateVehicleRecovery();
@@ -195,6 +199,7 @@ namespace SHWEZOV.RP.Phone
                         case 9: ShowSettings(); break;
                         case 10: ShowCrime(); break;
                         case 11: ShowRelationships(); break;
+                        case 12: ShowStores(); break;
                     }
                     break;
                 case Screen.Welcome: HandleWelcome(index); break;
@@ -207,6 +212,8 @@ namespace SHWEZOV.RP.Phone
                 case Screen.Housing: HandleHousing(index); break;
                 case Screen.Garage: HandleGarage(index); break;
                 case Screen.Inventory: HandleInventory(index); break;
+                case Screen.Stores: HandleStores(index); break;
+                case Screen.Shop: HandleShop(index); break;
                 case Screen.Contacts: HandleContacts(index); break;
                 case Screen.Services: HandleServices(index); break;
                 case Screen.Settings: HandleSettings(index); break;
@@ -222,6 +229,7 @@ namespace SHWEZOV.RP.Phone
             if (_screen == Screen.Creator) { ShowWelcome(); return; }
             if (_screen == Screen.Passport) { ShowHome(); return; }
             if (_screen == Screen.RelationshipDetail) { ShowRelationships(); return; }
+            if (_screen == Screen.Shop) { ShowStores(); return; }
             ShowHome();
         }
 
@@ -256,6 +264,7 @@ namespace SHWEZOV.RP.Phone
             _app.Menu.AddItem("Settings", PhoneIcon.Settings2);
             _app.Menu.AddItem("Crime & gangs", PhoneIcon.Gang);
             _app.Menu.AddItem("Relationships", PhoneIcon.Profile);
+            _app.Menu.AddItem("24/7 grocery stores", PhoneIcon.Store);
             FinishMenu();
         }
 
@@ -920,6 +929,7 @@ namespace SHWEZOV.RP.Phone
             _app.Menu.AddItem("Drink water", PhoneIcon.Ticked);
             _app.Menu.AddItem("Eat food", PhoneIcon.Ticked);
             _app.Menu.AddItem("Hunger " + _hunger + "  Thirst " + _thirst + "  Energy " + _energy, PhoneIcon.Profile);
+            _app.Menu.AddItem("Find nearest 24/7 store", PhoneIcon.Store);
             FinishMenu();
         }
 
@@ -956,7 +966,164 @@ namespace SHWEZOV.RP.Phone
                 ShowInventory();
                 Notify("You ate a meal.");
             }
+            else if (index == 6)
+            {
+                int nearest = FindNearestStore();
+                if (nearest >= 0)
+                {
+                    _selectedStore = nearest;
+                    Function.Call(Hash.SET_NEW_WAYPOINT, StoreX[nearest], StoreY[nearest]);
+                    Notify("Nearest 24/7 marked on GPS: " + StoreNames[nearest] + ". Go there and open the store from the phone.");
+                }
+            }
             else Notify("Keep your hunger, thirst and energy under control.");
+        }
+
+        private static readonly string[] StoreNames = {
+            "24/7 Innocence Blvd", "24/7 Strawberry", "24/7 Davis", "24/7 Grove Street",
+            "24/7 Vespucci Canals", "24/7 Vespucci Blvd", "24/7 Little Seoul",
+            "24/7 Rockford Hills", "24/7 Morningwood", "24/7 Del Perro",
+            "24/7 Downtown Vinewood", "24/7 Mirror Park", "24/7 East Vinewood",
+            "24/7 Tataviam", "24/7 El Rancho", "24/7 Cypress Flats",
+            "24/7 La Mesa", "24/7 Sandy Shores", "24/7 Harmony", "24/7 Grapeseed",
+            "24/7 Paleto Bay", "24/7 Chumash", "24/7 Banham Canyon", "24/7 Route 68"
+        };
+        private static readonly float[] StoreX = {
+            29f,  -47f,  -48f,   -6f, -1222f, -1487f, -706f, -148f,
+            -1820f, -3039f, 373f, 1160f, 1135f, 2565f, 1165f, 815f,
+            821f, 1961f, 547f, 1702f, 1729f, -3243f, -3041f, 1166f
+        };
+        private static readonly float[] StoreY = {
+            -1347f, -1757f, -1456f, -1823f, -907f, -379f, -915f, -1034f,
+            -711f, 585f, 325f, -323f, -982f, 2592f, -326f, -1028f,
+            -214f, 3748f, 2663f, 4926f, 6414f, 1001f, 588f, 2715f
+        };
+
+        private void CreateStoreBlips()
+        {
+            try
+            {
+                for (int i = 0; i < StoreNames.Length; i++)
+                {
+                    int blip = Function.Call<int>((Hash)0x5A039BB0BCA604B6, StoreX[i], StoreY[i], 30f);
+                    if (blip == 0) continue;
+                    Function.Call((Hash)0xDF735600A4696DAF, blip, 52);
+                    Function.Call((Hash)0x03D7FB09E75D6B7E, blip, 2);
+                    Function.Call((Hash)0xBE8BE4FE60E27B72, blip, false);
+                    Function.Call((Hash)0xF9113A30DE5C6670, "STRING");
+                    Function.Call((Hash)0x6C188BE134E074AA, StoreNames[i]);
+                    Function.Call((Hash)0xBC38B49BCB83BC9B, blip);
+                    _storeBlips[i] = blip;
+                }
+                _storeBlipsCreated = true;
+                Log("STORES: 24 convenience store map markers created.");
+            }
+            catch (Exception ex) { Log("STORES-BLIPS-ERROR: " + ex.Message); }
+        }
+
+        private int FindNearestStore()
+        {
+            if (Game.Player.Character == null || !Game.Player.Character.Exists()) return -1;
+            int nearest = -1;
+            float best = 999999f;
+            for (int i = 0; i < StoreNames.Length; i++)
+            {
+                float d = Function.Call<float>(Hash.GET_DISTANCE_BETWEEN_COORDS,
+                    Game.Player.Character.Position.X, Game.Player.Character.Position.Y, Game.Player.Character.Position.Z,
+                    StoreX[i], StoreY[i], 30f, true);
+                if (d < best) { best = d; nearest = i; }
+            }
+            return nearest;
+        }
+
+        private void ShowStores()
+        {
+            ResetMenu(Screen.Stores, "24/7 GROCERY STORES");
+            for (int i = 0; i < StoreNames.Length; i++)
+                _app.Menu.AddItem(StoreNames[i] + " - GPS", PhoneIcon.Store);
+            _app.Menu.AddItem("Open nearby 24/7 shop", PhoneIcon.Bawsaq);
+            FinishMenu();
+        }
+
+        private void HandleStores(int index)
+        {
+            if (index >= 0 && index < StoreNames.Length)
+            {
+                _selectedStore = index;
+                Function.Call(Hash.SET_NEW_WAYPOINT, StoreX[index], StoreY[index]);
+                Notify(StoreNames[index] + " marked on GPS.");
+                return;
+            }
+            if (index == StoreNames.Length)
+            {
+                int nearest = FindNearestStore();
+                if (nearest < 0) { Notify("Store location unavailable."); return; }
+                float d = Function.Call<float>(Hash.GET_DISTANCE_BETWEEN_COORDS,
+                    Game.Player.Character.Position.X, Game.Player.Character.Position.Y, Game.Player.Character.Position.Z,
+                    StoreX[nearest], StoreY[nearest], 30f, true);
+                if (d > 45f)
+                {
+                    _selectedStore = nearest;
+                    Function.Call(Hash.SET_NEW_WAYPOINT, StoreX[nearest], StoreY[nearest]);
+                    Notify("You are too far away. GPS set to " + StoreNames[nearest] + ".");
+                    return;
+                }
+                _selectedStore = nearest;
+                ShowShop();
+            }
+        }
+
+        private void ShowShop()
+        {
+            if (_selectedStore < 0 || _selectedStore >= StoreNames.Length) { ShowStores(); return; }
+            ResetMenu(Screen.Shop, StoreNames[_selectedStore]);
+            _app.Menu.AddItem("Bottled water - $15", PhoneIcon.Attachment);
+            _app.Menu.AddItem("Sandwich - $45", PhoneIcon.Bawsaq);
+            _app.Menu.AddItem("Chips - $25", PhoneIcon.Attachment);
+            _app.Menu.AddItem("Soda - $20", PhoneIcon.Bawsaq);
+            _app.Menu.AddItem("Coffee - $30", PhoneIcon.Attachment);
+            _app.Menu.AddItem("Eat sandwich / chips", PhoneIcon.Ticked);
+            _app.Menu.AddItem("Drink water / soda / coffee", PhoneIcon.Ticked);
+            _app.Menu.AddItem("Inventory: W " + _water + " S " + _sandwich + " C " + _chips + " D " + _soda + " CF " + _coffee,
+                PhoneIcon.Profile);
+            FinishMenu();
+        }
+
+        private void HandleShop(int index)
+        {
+            int[] prices = { 15, 45, 25, 20, 30 };
+            if (index >= 0 && index <= 4)
+            {
+                if (Game.Player.Money < prices[index]) { Notify("Not enough cash."); return; }
+                Game.Player.Money -= prices[index];
+                if (index == 0) _water++;
+                else if (index == 1) _sandwich++;
+                else if (index == 2) _chips++;
+                else if (index == 3) _soda++;
+                else _coffee++;
+                _lastTransaction = "24/7 purchase $" + prices[index];
+                SaveData();
+                ShowShop();
+                Notify("Purchase completed. Item added to inventory.");
+            }
+            else if (index == 5)
+            {
+                if (_sandwich + _chips + _food <= 0) { Notify("No food in inventory."); return; }
+                if (_sandwich > 0) _sandwich--;
+                else if (_chips > 0) _chips--;
+                else _food--;
+                _hunger = Math.Min(100, _hunger + 35);
+                _energy = Math.Min(100, _energy + 5);
+                SaveData(); ShowShop(); Notify("You ate. Hunger restored.");
+            }
+            else if (index == 6)
+            {
+                if (_water + _soda + _coffee <= 0) { Notify("No drinks in inventory."); return; }
+                if (_water > 0) { _water--; _thirst = Math.Min(100, _thirst + 40); }
+                else if (_soda > 0) { _soda--; _thirst = Math.Min(100, _thirst + 35); _energy = Math.Min(100, _energy + 5); }
+                else { _coffee--; _thirst = Math.Min(100, _thirst + 15); _energy = Math.Min(100, _energy + 20); }
+                SaveData(); ShowShop(); Notify("Drink consumed. Needs updated.");
+            }
         }
 
         private void ShowContacts()
@@ -1335,6 +1502,10 @@ namespace SHWEZOV.RP.Phone
                     else if (key == "Stress" && int.TryParse(value, out n)) _stress = Clamp(n);
                     else if (key == "Water" && int.TryParse(value, out n)) _water = Math.Max(0, n);
                     else if (key == "Food" && int.TryParse(value, out n)) _food = Math.Max(0, n);
+                    else if (key == "Soda" && int.TryParse(value, out n)) _soda = Math.Max(0, n);
+                    else if (key == "Chips" && int.TryParse(value, out n)) _chips = Math.Max(0, n);
+                    else if (key == "Sandwich" && int.TryParse(value, out n)) _sandwich = Math.Max(0, n);
+                    else if (key == "Coffee" && int.TryParse(value, out n)) _coffee = Math.Max(0, n);
                     else if (key == "HasHome" && bool.TryParse(value, out b)) _hasHome = b;
                     else if (key == "HasRoom" && bool.TryParse(value, out b)) _hasRoom = b;
                     else if (key == "HasVehicle" && bool.TryParse(value, out b)) _hasVehicle = b;
@@ -1411,7 +1582,8 @@ namespace SHWEZOV.RP.Phone
                     "Bank=" + _bankBalance, "Dirty=" + _dirtyMoney, "Job=" + _job,
                     "LastTransaction=" + _lastTransaction, "Hunger=" + _hunger,
                     "Thirst=" + _thirst, "Energy=" + _energy, "Stress=" + _stress,
-                    "Water=" + _water, "Food=" + _food, "HasHome=" + _hasHome,
+                    "Water=" + _water, "Food=" + _food, "Soda=" + _soda,
+                    "Chips=" + _chips, "Sandwich=" + _sandwich, "Coffee=" + _coffee, "HasHome=" + _hasHome,
                     "HasRoom=" + _hasRoom, "HasVehicle=" + _hasVehicle,
                     "License=" + _driversLicense, "Vehicle=" + _vehicleName,
                     "RentDay=" + _rentPaidDay, "Hud=" + _hudEnabled, "Gang=" + _gang,
