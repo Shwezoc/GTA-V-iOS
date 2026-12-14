@@ -7,7 +7,7 @@ using SHWEZOV.RP.Core;
 namespace SHWEZOV.RP.UI;
 
 /// <summary>
-/// Independent SHWEZOV iOS 16-inspired phone shell.
+/// Independent SHWEZOV iOS 16-inspired phone shell with a compact handset layout.
 /// It renders with GTA HUD natives and does not read or write iFruit globals.
 /// Dynamic appearance follows the in-game clock.
 /// </summary>
@@ -22,11 +22,14 @@ internal sealed class ShwezovPhoneShell
     private PhonePage? _page;
     private List<MenuItem> _items = new();
 
-    private const float CenterX = 0.5f;
+    private const float CenterX = 0.82f;
+    // DrawRect uses normalized screen coordinates. Compress X so the phone keeps
+    // a handset-like physical aspect ratio on a 16:9 landscape display.
+    private const float ScaleX = 0.55f;
     private const float CenterY = 0.5f;
-    private const float BodyW = 0.365f;
+    private const float BodyW = 0.365f; // scaled to 0.201 normalized screen width
     private const float BodyH = 0.785f;
-    private const float ScreenW = 0.348f;
+    private const float ScreenW = 0.348f; // scaled to 0.191 normalized screen width
     private const float ScreenH = 0.765f;
 
     private static readonly MenuItem[] Apps =
@@ -54,9 +57,12 @@ internal sealed class ShwezovPhoneShell
 
     public void Tick()
     {
+        // Always suppress GTA's built-in iFruit. Read the disabled control state
+        // so the same key can open our independent shell instead.
+        Function.Call(Hash.DISABLE_CONTROL_ACTION, 0, (int)Control.Phone, true);
         if (!_open)
         {
-            if (JustPressed(Control.Phone))
+            if (Pressed(Control.Phone))
             {
                 _open = true;
                 _unlocked = false;
@@ -67,7 +73,7 @@ internal sealed class ShwezovPhoneShell
         else
         {
             DisablePhoneControls();
-            if (JustPressed(Control.Phone) || JustPressed(Control.PhoneCancel))
+            if (Pressed(Control.Phone) || Pressed(Control.PhoneCancel))
             {
                 Close();
                 return;
@@ -75,7 +81,7 @@ internal sealed class ShwezovPhoneShell
 
             if (!_unlocked)
             {
-                if (JustPressed(Control.PhoneSelect) || JustPressed(Control.PhoneUp))
+                if (Pressed(Control.PhoneSelect) || Pressed(Control.PhoneUp))
                     _unlocked = true;
             }
             else if (_page == null)
@@ -104,10 +110,10 @@ internal sealed class ShwezovPhoneShell
     private void HandleHomeInput()
     {
         int next = _selected;
-        if (JustPressed(Control.PhoneLeft)) next--;
-        else if (JustPressed(Control.PhoneRight)) next++;
+        if (Pressed(Control.PhoneLeft)) next--;
+        else if (Pressed(Control.PhoneRight)) next++;
         else if (JustPressed(Control.PhoneUp)) next -= 3;
-        else if (JustPressed(Control.PhoneDown)) next += 3;
+        else if (Pressed(Control.PhoneDown)) next += 3;
 
         _selected = Math.Clamp(next, 0, Apps.Length - 1);
         if (JustPressed(Control.PhoneSelect))
@@ -185,9 +191,9 @@ internal sealed class ShwezovPhoneShell
         Text(GetClock(), 0.343f, 0.119f, 0.22f, fgR, fgG, fgB);
         Text("●  Wi-Fi  ▰", 0.575f, 0.119f, 0.15f, fgR, fgG, fgB);
 
-        // iPhone 5-era earpiece detail, paired with the iOS 16 visual language.
-        Rect(CenterX, 0.119f, 0.055f, 0.006f, 90, 94, 103, 255);
-        Rect(0.535f, 0.119f, 0.008f, 0.008f, 70, 76, 88, 255);
+        // iPhone 14-style Dynamic Island, kept separate from the status row.
+        Rect(CenterX, 0.151f, 0.095f, 0.018f, 0, 0, 0, 255);
+        Rect(0.535f, 0.151f, 0.009f, 0.009f, 18, 22, 30, 255);
 
         if (!_unlocked)
             DrawLockScreen(light, fgR, fgG, fgB, mutedR, mutedG, mutedB);
@@ -282,12 +288,11 @@ internal sealed class ShwezovPhoneShell
         new[] { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" }[
             Math.Clamp(Function.Call<int>(Hash.GET_CLOCK_MONTH) - 1, 0, 11)];
 
-    private static bool JustPressed(Control control) =>
-        Function.Call<bool>(Hash.IS_CONTROL_JUST_PRESSED, 0, (int)control);
+    private static bool Pressed(Control control) =>
+        Function.Call<bool>(Hash.IS_DISABLED_CONTROL_JUST_PRESSED, 0, (int)control);
 
     private static void DisablePhoneControls()
     {
-        Function.Call(Hash.DISABLE_CONTROL_ACTION, 0, (int)Control.Phone, true);
         Function.Call(Hash.DISABLE_CONTROL_ACTION, 0, (int)Control.PhoneUp, true);
         Function.Call(Hash.DISABLE_CONTROL_ACTION, 0, (int)Control.PhoneDown, true);
         Function.Call(Hash.DISABLE_CONTROL_ACTION, 0, (int)Control.PhoneLeft, true);
@@ -297,7 +302,7 @@ internal sealed class ShwezovPhoneShell
     }
 
     private static void Rect(float x, float y, float w, float h, int r, int g, int b, int a) =>
-        Function.Call(Hash.DRAW_RECT, x, y, w, h, r, g, b, a);
+        Function.Call(Hash.DRAW_RECT, CenterX + (x - 0.5f) * ScaleX, y, w * ScaleX, h, r, g, b, a);
 
     private static void Text(string value, float x, float y, float scale, int r, int g, int b)
     {
@@ -307,7 +312,7 @@ internal sealed class ShwezovPhoneShell
         Function.Call(Hash.SET_TEXT_OUTLINE);
         Function.Call(Hash.BEGIN_TEXT_COMMAND_DISPLAY_TEXT, "STRING");
         Function.Call(Hash.ADD_TEXT_COMPONENT_SUBSTRING_PLAYER_NAME, value);
-        Function.Call(Hash.END_TEXT_COMMAND_DISPLAY_TEXT, x, y);
+        Function.Call(Hash.END_TEXT_COMMAND_DISPLAY_TEXT, CenterX + (x - 0.5f) * ScaleX, y);
     }
 
     private sealed class MenuItem
