@@ -1,30 +1,23 @@
-# SHWEZOV PHONE — SD Phone UI port (iOS/VPORT research build)
+# SHWEZOV PHONE — original SD Phone frontend
 
-This folder tracks the port of the **original SD Phone frontend** from Samuels-Development/sd-phone. It does not replace the UI with a mock rectangle or recreate the app grid.
+This port uses the original SD Phone React frontend from Samuels-Development/sd-phone. It preserves the upstream app UI rather than drawing a substitute phone screen.
 
-## What this build contains
-- The upstream React 19 / TypeScript SD Phone application, built in its own demo mode.
-- The upstream phone shell, app icons, app navigation, lock screen, settings and local demo state.
-- A packaged web bundle produced by the workflow in `.github/workflows/shwezov-phone-ui.yml`.
+## Implemented in this repository's iOS shell
+- Original SD Phone demo frontend built from upstream source.
+- Native SwiftUI open/close control.
+- Full-screen WKWebView host that loads the bundled `index.html` from the app resources.
+- Direct UIKit/WebKit touch handling for taps, swipes, scrolling and gestures.
+- The iOS archive workflow builds the frontend, bundles it into the app, and verifies the resource exists inside the IPA.
 
-## Important runtime boundary
-The FiveM implementation uses CEF/DUI and FiveM NUI callbacks. Those host APIs are not GTA V natives and are not provided by the public VPORT technical contract. A web bundle alone cannot appear in the GTA world. The VPORT runtime must expose a native iOS WebKit surface (or a render-texture bridge) and a way to open/close it from SHVDN. Neither interface has been verified in the public VPORT materials.
+## Build outputs
+- `SHWEZOV-PHONE-UI.zip`: standalone frontend artifact from `.github/workflows/shwezov-phone-ui.yml`.
+- `ShwezovGTAV.ipa`: iOS shell archive from `.github/workflows/ios-build.yml`, with the SD Phone web bundle inside `ShwezovGTAV.app/SHWEZOV-PHONE/`.
 
-Therefore this is a **frontend port/build artifact**, not yet an installable in-game mod. It does not claim that WKWebView has been injected into VPORT, that the GTA phone prop is hidden, or that game touch events are routed. No unsupported FiveM DUI natives are called.
+## Critical distinction: iOS shell vs GTA V / VPORT
+The WKWebView integration is in this repository's SwiftUI shell. It is not injected into the separate VPORT GTA runtime and does not yet replace GTA's stock phone in the actual game. The public VPORT materials do not document a confirmed native WebKit overlay hook, render-target bridge, or SHVDN raw-touch callback. No FiveM CEF/DUI APIs are assumed to exist in VPORT.
 
-## Build
-The GitHub Actions workflow checks out the upstream SD Phone source at build time, runs its `build:demo` script, and uploads `SHWEZOV-PHONE-UI.zip` as an Actions artifact. The demo build calls the upstream `devInjectMockData()` path and opens the complete upstream UI with offline sample data.
-
-## Next runtime integration requirement
-A VPORT-side host hook is required for:
-1. Creating a transparent, touch-enabled WKWebView on the iOS main thread.
-2. Loading the packaged `index.html` from the mod's local files.
-3. Sending the open/close lifecycle and GTA state to the page.
-4. Suppressing the stock GTA phone while the SD Phone surface is active.
-5. Returning close/home actions to the game.
-
-Until that host hook exists, the package must not be described as a working GTA phone replacement.
+The SD Phone demo build uses local mock data. FiveM-specific NUI/server callbacks still require a new iOS/GTA backend for live contacts, messages, calls, banking, GPS, and other game-connected functions.
 
 ## Upstream and license
 UI source: https://github.com/Samuels-Development/sd-phone  
-The upstream project is GPL-3.0-or-later. Its license and notices must accompany redistributed builds. This repository does not claim authorship of the upstream SD Phone UI.
+The upstream project is GPL-3.0-or-later. The upstream license is copied into the bundled web resource. Preserve GPL notices and comply with source-availability obligations when distributing derivatives.
