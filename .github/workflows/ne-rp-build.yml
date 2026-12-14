@@ -25,11 +25,11 @@ jobs:
           Copy-Item "ScriptHookVDotNet3.dll" "vendor/iFruitJailbreak/SHDN 3.6.0/ScriptHookVDotNet3.dll"
       - name: Build iFruit Jailbreak
         shell: pwsh
-        run: msbuild "vendor/iFruitJailbreak/iFruit Jailbreak.sln" /m /p:Configuration=Release /p:Platform=AnyCPU /verbosity:minimal
+        run: msbuild "vendor/iFruitJailbreak/iFruit Jailbreak.sln" /m /p:Configuration=Release /p:Platform="Any CPU" /verbosity:minimal
       - name: Build NE RP
         shell: pwsh
         run: |
-          msbuild "SHWEZOV-RP-PHONE/SHWEZOV-RP-PHONE.csproj" /m /p:Configuration=Release /p:Platform=AnyCPU /verbosity:minimal
+          msbuild "SHWEZOV-RP-PHONE/SHWEZOV-RP-PHONE.csproj" /m /p:Configuration=Release /p:Platform="Any CPU" /verbosity:minimal
           if (!(Test-Path "SHWEZOV-RP-PHONE/bin/Release/NE-RP.dll")) { throw "NE-RP.dll was not produced" }
       - name: Package mod
         shell: pwsh
