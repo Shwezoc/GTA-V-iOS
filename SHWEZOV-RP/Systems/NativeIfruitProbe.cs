@@ -32,9 +32,9 @@ public sealed class NativeIfruitProbe
     private DateTime _lastRawScan = DateTime.MinValue;
     private const int PhoneControl = 27; // INPUT_PHONE
     private const ulong GetMobilePhoneRenderIdHash = 0xB4A53E05F68B6FA1;
-    private const int RawScanIntervalMs = 250;
-    private const int RawScanDurationSeconds = 15;
-    private const int RawScanLimit = 180;
+    private const int RawScanIntervalMs = 1000;
+    private const int RawScanDurationSeconds = 6;
+    private const int RawScanLimit = 80;
     private const int AppsFirst = 9480;
     private const int AppsLast = 10220;
     private const int PhoneFirst = 21580;
