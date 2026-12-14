@@ -12,7 +12,7 @@ namespace SHWEZOV.RP.Phone
         private enum Screen
         {
             Home, Character, Wallet, Documents, Work, Housing,
-            Garage, Inventory, Contacts, Services, Settings
+            Garage, Inventory, Contacts, Services, Settings, Crime
         }
 
         private PhoneApp _app;
@@ -30,6 +30,10 @@ namespace SHWEZOV.RP.Phone
         private int _shiftStartedAt, _shiftX, _shiftY, _shiftZ, _shiftPayout = 350;
         private int _rentPaidDay = -1;
         private string _vehicleName = "None";
+        private string _gang = "Independent";
+        private int _gangReputation;
+        private bool _crimeRunActive;
+        private int _crimeX, _crimeY, _crimeZ;
         private string _lastService = "No requests";
         private int _dispatchContact = -1;
 
@@ -61,6 +65,7 @@ namespace SHWEZOV.RP.Phone
 
             UpdateNeeds();
             UpdateShift();
+            UpdateCrime();
             UpdateHud();
 
             if (_app != null)
@@ -149,6 +154,7 @@ namespace SHWEZOV.RP.Phone
                         case 7: ShowContacts(); break;
                         case 8: ShowServices(); break;
                         case 9: ShowSettings(); break;
+                        case 10: ShowCrime(); break;
                     }
                     break;
                 case Screen.Character: HandleCharacter(index); break;
@@ -161,6 +167,7 @@ namespace SHWEZOV.RP.Phone
                 case Screen.Contacts: HandleContacts(index); break;
                 case Screen.Services: HandleServices(index); break;
                 case Screen.Settings: HandleSettings(index); break;
+                case Screen.Crime: HandleCrime(index); break;
             }
         }
 
@@ -198,6 +205,7 @@ namespace SHWEZOV.RP.Phone
             _app.Menu.AddItem("Contacts & messages", PhoneIcon.TextMessage);
             _app.Menu.AddItem("City services", PhoneIcon.Call);
             _app.Menu.AddItem("Settings", PhoneIcon.Settings2);
+            _app.Menu.AddItem("Crime & gangs", PhoneIcon.Gang);
             FinishMenu();
         }
 
@@ -592,6 +600,80 @@ namespace SHWEZOV.RP.Phone
 
         private bool _hudEnabled = true;
 
+        private void ShowCrime()
+        {
+            ResetMenu(Screen.Crime, "CRIME / GANGS");
+            _app.Menu.AddItem("Affiliation: " + _gang, PhoneIcon.Gang);
+            _app.Menu.AddItem("Join Grove Street Families", PhoneIcon.Multiplayer);
+            _app.Menu.AddItem("Join Ballas", PhoneIcon.Gang);
+            _app.Menu.AddItem("Join Los Santos Vagos", PhoneIcon.Gang);
+            _app.Menu.AddItem("Street delivery: " + (_crimeRunActive ? "GPS ACTIVE" : "Start illegal run"), PhoneIcon.Gps);
+            _app.Menu.AddItem("Dirty cash: $" + _dirtyMoney, PhoneIcon.Bawsaq);
+            _app.Menu.AddItem("Launder $500 dirty cash -> $350 bank", PhoneIcon.Bawsaq);
+            _app.Menu.AddItem("Gang reputation: " + _gangReputation, PhoneIcon.Profile);
+            FinishMenu();
+        }
+
+        private void HandleCrime(int index)
+        {
+            if (index >= 1 && index <= 3)
+            {
+                _gang = index == 1 ? "Grove Street Families" : (index == 2 ? "Ballas" : "Los Santos Vagos");
+                SaveData();
+                ShowCrime();
+                Notify("Gang affiliation set: " + _gang + ".");
+            }
+            else if (index == 4)
+            {
+                if (_crimeRunActive) { Notify("Follow the active GPS route."); return; }
+                int slot = Math.Abs(Game.GameTime / 1000 + 3) % Destinations.GetLength(0);
+                _crimeX = Destinations[slot, 0];
+                _crimeY = Destinations[slot, 1];
+                _crimeZ = Destinations[slot, 2];
+                _crimeRunActive = true;
+                Function.Call(Hash.SET_NEW_WAYPOINT, (float)_crimeX, (float)_crimeY);
+                SaveData();
+                ShowCrime();
+                Notify("Illegal delivery started. Reach the GPS destination.");
+            }
+            else if (index == 6)
+            {
+                if (_dirtyMoney < 500) { Notify("You need $500 dirty cash."); return; }
+                _dirtyMoney -= 500;
+                _bankBalance += 350;
+                _lastTransaction = "Laundered $500 dirty cash into $350 bank";
+                SaveData();
+                ShowCrime();
+                Notify("Funds laundered. 30% commission charged.");
+            }
+            else if (index == 7) Notify("Gang reputation: " + _gangReputation + ".");
+            else Notify("Choose a gang, run an illegal delivery, or launder dirty cash.");
+        }
+
+        private void UpdateCrime()
+        {
+            if (!_crimeRunActive || Game.Player.Character == null || !Game.Player.Character.Exists()) return;
+            float distance = Function.Call<float>(Hash.GET_DISTANCE_BETWEEN_COORDS,
+                Game.Player.Character.Position.X, Game.Player.Character.Position.Y, Game.Player.Character.Position.Z,
+                (float)_crimeX, (float)_crimeY, (float)_crimeZ, true);
+            if (distance > 30f) return;
+
+            _crimeRunActive = false;
+            _dirtyMoney += 600;
+            _gangReputation += 5;
+            _experience += 15;
+            if (_experience >= 100) { _experience -= 100; _level++; }
+            if ((Game.GameTime / 1000) % 3 == 0)
+            {
+                Function.Call(Hash.SET_PLAYER_WANTED_LEVEL, Game.Player.Handle, 1, false);
+                Function.Call(Hash.SET_PLAYER_WANTED_LEVEL_NOW, Game.Player.Handle, false);
+                _stress = Math.Min(100, _stress + 15);
+            }
+            _lastTransaction = "Illegal delivery +$600 dirty cash";
+            SaveData();
+            Notify("Delivery complete: +$600 dirty cash, +15 XP.");
+        }
+
         private void HandleSettings(int index)
         {
             if (index == 0) { _hudEnabled = !_hudEnabled; ShowSettings(); Notify("HUD " + (_hudEnabled ? "enabled." : "disabled.")); }
@@ -602,6 +684,28 @@ namespace SHWEZOV.RP.Phone
 
         private void UpdateNeeds()
         {
+            if (_hasRoom)
+            {
+                int today = Function.Call<int>(Hash.GET_CLOCK_DAY_OF_MONTH);
+                if (today != _rentPaidDay)
+                {
+                    if (Game.Player.Money >= 250)
+                    {
+                        Game.Player.Money -= 250;
+                        _rentPaidDay = today;
+                        _lastTransaction = "Daily room rent $250";
+                        SaveData();
+                        Notify("Daily rent paid: $250.");
+                    }
+                    else
+                    {
+                        _hasRoom = false;
+                        Notify("Room rental expired: insufficient funds.");
+                        SaveData();
+                    }
+                }
+            }
+
             if (Game.GameTime - _lastNeedsTick < 180000) return;
             _lastNeedsTick = Game.GameTime;
             _hunger = Math.Max(0, _hunger - 1);
@@ -629,8 +733,8 @@ namespace SHWEZOV.RP.Phone
                 hour.ToString("00") + ":" + minute.ToString("00") + "   |   " + area +
                 "   |   $" + Game.Player.Money.ToString("N0", CultureInfo.InvariantCulture) +
                 "   |   BANK $" + _bankBalance.ToString("N0", CultureInfo.InvariantCulture) +
-                "   |   H " + _hunger + " T " + _thirst + "   |   LV " + _level +
-                "   |   W " + Game.Player.WantedLevel;
+                "   |   HP " + Game.Player.Character.Health + "   |   H " + _hunger + " T " + _thirst +
+                "   |   LV " + _level + "   |   W " + Game.Player.WantedLevel;
 
             Function.Call(Hash.DRAW_RECT, 0.5f, 0.968f, 0.965f, 0.044f, 8, 10, 15, 155);
             Function.Call(Hash.SET_TEXT_FONT, 0);
@@ -679,6 +783,12 @@ namespace SHWEZOV.RP.Phone
                     else if (key == "HasVehicle" && bool.TryParse(value, out b)) _hasVehicle = b;
                     else if (key == "License" && bool.TryParse(value, out b)) _driversLicense = b;
                     else if (key == "Vehicle") _vehicleName = value;
+                    else if (key == "Gang") _gang = value;
+                    else if (key == "GangRep" && int.TryParse(value, out n)) _gangReputation = Math.Max(0, n);
+                    else if (key == "CrimeActive" && bool.TryParse(value, out b)) _crimeRunActive = b;
+                    else if (key == "CrimeX" && int.TryParse(value, out n)) _crimeX = n;
+                    else if (key == "CrimeY" && int.TryParse(value, out n)) _crimeY = n;
+                    else if (key == "CrimeZ" && int.TryParse(value, out n)) _crimeZ = n;
                     else if (key == "RentDay" && int.TryParse(value, out n)) _rentPaidDay = n;
                     else if (key == "Hud" && bool.TryParse(value, out b)) _hudEnabled = b;
                 }
@@ -702,7 +812,9 @@ namespace SHWEZOV.RP.Phone
                     "Water=" + _water, "Food=" + _food, "HasHome=" + _hasHome,
                     "HasRoom=" + _hasRoom, "HasVehicle=" + _hasVehicle,
                     "License=" + _driversLicense, "Vehicle=" + _vehicleName,
-                    "RentDay=" + _rentPaidDay, "Hud=" + _hudEnabled
+                    "RentDay=" + _rentPaidDay, "Hud=" + _hudEnabled, "Gang=" + _gang,
+                    "GangRep=" + _gangReputation, "CrimeActive=" + _crimeRunActive,
+                    "CrimeX=" + _crimeX, "CrimeY=" + _crimeY, "CrimeZ=" + _crimeZ
                 };
                 File.WriteAllLines(_dataPath, lines);
             }
