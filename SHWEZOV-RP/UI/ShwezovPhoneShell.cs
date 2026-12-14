@@ -136,11 +136,11 @@ internal sealed class ShwezovPhoneShell
         int next = _selected;
         if (Pressed(Control.PhoneLeft)) next--;
         else if (Pressed(Control.PhoneRight)) next++;
-        else if (JustPressed(Control.PhoneUp)) next -= 3;
+        else if (Pressed(Control.PhoneUp)) next -= 3;
         else if (Pressed(Control.PhoneDown)) next += 3;
 
         _selected = Math.Clamp(next, 0, Apps.Length - 1);
-        if (JustPressed(Control.PhoneSelect))
+        if (Pressed(Control.PhoneSelect))
         {
             _page = Apps[_selected].Page;
             _items = BuildPage(_page.Value);
@@ -150,9 +150,9 @@ internal sealed class ShwezovPhoneShell
 
     private void HandleAppInput()
     {
-        if (JustPressed(Control.PhoneUp)) _selected = Math.Max(0, _selected - 1);
-        else if (JustPressed(Control.PhoneDown)) _selected = Math.Min(_items.Count - 1, _selected + 1);
-        if (JustPressed(Control.PhoneSelect) && _items.Count > 0)
+        if (Pressed(Control.PhoneUp)) _selected = Math.Max(0, _selected - 1);
+        else if (Pressed(Control.PhoneDown)) _selected = Math.Min(_items.Count - 1, _selected + 1);
+        if (Pressed(Control.PhoneSelect) && _items.Count > 0)
         {
             MenuItem item = _items[_selected];
             if (item.ActionIndex >= 0)
@@ -163,7 +163,7 @@ internal sealed class ShwezovPhoneShell
                 _selected = Math.Min(_selected, Math.Max(0, _items.Count - 1));
             }
         }
-        if (JustPressed(Control.PhoneLeft) || JustPressed(Control.PhoneRight))
+        if (Pressed(Control.PhoneLeft) || Pressed(Control.PhoneRight))
         {
             _page = null;
             _items.Clear();
