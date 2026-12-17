@@ -10,6 +10,7 @@ on:
       - "tools/build_local_ios_game_dylib.sh"
       - "patches/*.patch"
       - ".github/workflows/rage-ios-runtime.yml"
+      - ".github/workflows/rage-ios-pipeline-audit.yml"
 
 concurrency:
   group: rage-ios-runtime-${{ github.ref }}
