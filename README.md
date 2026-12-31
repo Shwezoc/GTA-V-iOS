@@ -43,9 +43,9 @@ The [iOS asset compatibility audit](.github/workflows/ios-asset-audit.yml) downl
 
 ## Native runtime status
 
-The `RAGE iOS Runtime Shell (no game data)` workflow has successfully compiled and packaged unsigned upstream host shells for both `apple-a14` and experimental `apple-a13` in [run 46117623893](https://github.com/Shwezoc/GTA-V-iOS/actions/runs/46117623893). The build runs on cloud macOS runners. Both artifacts contain arm64 host/runtime binaries and the separate `gtav_game.dylib` load dependency, but intentionally omit the generated game library and game shaders. The A13 result proves only that the host components compile for that CPU target; it is **not** proof that GTA V launches or runs on iPhone 11.
+The `RAGE iOS Runtime Shell (no game data)` workflow completed successfully for both `apple-a14` and experimental `apple-a13` in [run 47, attempt 6](https://github.com/Shwezoc/GTA-V-iOS/actions/runs/51564504687) on 2026-12-30. Both matrix jobs completed all 12 build/package steps, including the macOS ReXGlue host SDK, iOS ReXGlue runtime SDK, MoltenVK, upstream shell compilation, bundle checks, and artifact upload. The A13 artifact is [here](https://github.com/Shwezoc/GTA-V-iOS/actions/runs/51564504687/artifacts/18234922302); the A14 artifact is [here](https://github.com/Shwezoc/GTA-V-iOS/actions/runs/51564504687/artifacts/17907741129). Both are unsigned arm64 shells and intentionally omit the generated game library and game-derived shaders. The A13 result proves only that the host components compile for that CPU target; it is **not** proof that GTA V launches or runs on iPhone 11.
 
-The local game-library helper now supports `IOS_CPU_TARGET=apple-a13` (experimental), `apple-a14` (default), or `apple-a15`, so the separately generated library can be compiled for the selected CPU target. This target-selection patch is covered by the [pipeline audit](https://github.com/Shwezoc/GTA-V-iOS/actions/runs/46136237878); it has not yet been exercised with real game-generated source.
+The local game-library helper supports `IOS_CPU_TARGET=apple-a13` (experimental), `apple-a14` (default), or `apple-a15`. It requires macOS, a locally generated source directory from the user's own game data, an LLVM toolchain, and an extracted shell artifact. It explicitly refuses to process generated game sources or write game-specific outputs inside this repository, and it does not upload those outputs.
 
 The shell alone does not include:
 - the generated GTA V game library (`gtav_game.dylib`);
@@ -53,7 +53,7 @@ The shell alone does not include:
 - the user's game data/resources;
 - an Apple-signed, installable IPA.
 
-The next gates are: generate the game-specific library from the matching legally owned executable inputs in cloud CI, implement a selective resource install path for the first slice, connect the combined Franklin/BMW DLC package to the actual game loader, and reach the first frame from the actual game runtime. No local Mac/Windows machine is part of the intended user workflow, but the cloud pipeline still needs the required game-code inputs and Apple signing path.
+The next gates are to run the local game-library and shader-generation workflow on a compatible macOS host using the user's own legally obtained game data, then sign and install the resulting app and validate the first frame on a physical supported device. The current repository does **not** provide a cloud game-library build path, and the documented local helper requires macOS; therefore the stated iPhone-only development constraint is currently a blocker for the next milestone. The selective first-slice resource loader and Franklin/BMW native DLC integration also remain unvalidated in the actual game runtime.
 
 ## Hardware warning
 
